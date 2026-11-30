@@ -202,6 +202,43 @@ class RationalQuadraticModel(CovarianceModel):
         raise NotImplementedError()
 
 
+class PeriodicModel(CovarianceModel):
+    """
+    Implements the Periodic covariance model
+
+    Attributes
+    ----------
+    rho: ModelParameter
+        length scale parameter
+
+    sigma: ModelParameter
+        amplitude parameter
+
+    period: ModelParameter
+        period parameter
+
+    Examples
+    --------
+    >>> model = PeriodicModel(rho=5, sigma=1.41, period = 1)
+    """
+
+    rho = ModelParameter(default=1.0, bounds=(0, xp.inf), doc="Range parameter")
+    sigma = ModelParameter(
+        default=1.0, bounds=(0, xp.inf), doc="Amplitude parameter"
+    )
+    period = ModelParameter(
+        default=1.0, bounds=(0, xp.inf), doc="Period parameter"
+    )
+
+    def _compute(self, lags: xp.ndarray):
+        d = xp.sqrt(xp.sum(lags ** 2, 0)) / self.period
+        foo = 2*xp.sin(d*xp.pi)**2/self.rho**2
+        return self.sigma**2 * xp.exp(-foo)
+
+    def _gradient(self, lags: xp.ndarray):
+        raise NotImplementedError()
+
+
 class NuggetModel(CompoundModel):
     """
     Allows to add a nugget to a base covariance model. The nugget parameter is between 0 and 1 and characterises the
