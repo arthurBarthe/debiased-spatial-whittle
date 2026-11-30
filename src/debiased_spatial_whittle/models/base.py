@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod, abstractproperty
+import math
 import pickle
 from debiased_spatial_whittle.backend import BackendManager
 
@@ -377,6 +378,9 @@ class CovarianceModel(ModelInterface):
     def __add__(self, other):
         return SumModel(self, other)
 
+    def __mul__(self, other):
+        return ProductModel(self, other)
+
 
 class CompoundModel(ModelInterface):
     """
@@ -454,6 +458,9 @@ class CompoundModel(ModelInterface):
     def __add__(self, other):
         return SumModel(self, other)
 
+    def __mul__(self, other):
+        return ProductModel(self, other)
+
 
 class SumModel(CompoundModel):
     """
@@ -488,6 +495,34 @@ class SumModel(CompoundModel):
     def _compute(self, lags: xp.ndarray):
         values = (child._compute(lags) for child in self.children)
         out = sum(values)
+        return out
+
+
+class ProductModel(CompoundModel):
+    """
+    Implements a covariance model defined as the product of two covariance models. For multivariate models,
+    the product is taken entry by entry.
+
+    Examples
+    --------
+    >>> from debiased_spatial_whittle.models.univariate import SquaredExponentialModel, ExponentialModel
+    >>> model_1 = SquaredExponentialModel(rho=32)
+    >>> model_2 = ExponentialModel(rho=5)
+    >>> model = model_1 * model_2
+    >>> model.free_parameter_values_to_array_deep()
+    array([32.,  1.,  5.,  1.])
+    >>> model_1.rho = 30
+    >>> model.free_parameter_values_to_array_deep()
+    array([30.,  1.,  5.,  1.])
+    """
+
+    def __init__(self, *args, **kwargs):
+        children = args
+        super().__init__(children, **kwargs)
+
+    def _compute(self, lags: xp.ndarray):
+        values = (child._compute(lags) for child in self.children)
+        out = math.prod(values)
         return out
 
 
