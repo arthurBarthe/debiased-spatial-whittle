@@ -1,8 +1,7 @@
 import sys, warnings
 from typing import Tuple
 
-import torch
-from charset_normalizer.md import lru_cache
+from functools import lru_cache
 from scipy.stats import multivariate_normal
 
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen, lru_cache_frozen
@@ -82,7 +81,9 @@ class SamplerOnRectangularGrid(Freezable):
             an error.
         """
         if grid.nvars > 1:
-            raise ValueError(f"This sampler is for univariate grids. This grid has {grid.nvars} variates.")
+            raise ValueError(
+                f"This sampler is for univariate grids. This grid has {grid.nvars} variates."
+            )
         self.model = model
         self.grid = grid
         self.sampling_grid = grid
@@ -177,9 +178,9 @@ class SamplerOnRectangularGrid(Freezable):
             f = xp.expand_dims(f, -1)
             z = xp.sqrt(xp.maximum(f, xp.zeros_like(f))) * e
             z_inv = (
-                    1
-                    / xp.sqrt(xp.array(prod_list(self.sampling_grid.n)))
-                    * xp.real(fftn(z, axes=tuple(range(self.sampling_grid.ndim))))
+                1
+                / xp.sqrt(xp.array(prod_list(self.sampling_grid.n)))
+                * xp.real(fftn(z, axes=tuple(range(self.sampling_grid.ndim))))
             )
             for i, n in enumerate(self.grid.n):
                 z_inv = xp.take(z_inv, arange(n), i)
@@ -194,7 +195,9 @@ class MultivariateSamplerOnRectangularGrid:
     Implements circulant embedding for multivariate random fields, as proposed by Chan & Wood (1999).
     """
 
-    def __init__(self, model: CovarianceModel, grid: RectangularGrid, p: int, tol: float = 0.001):
+    def __init__(
+        self, model: CovarianceModel, grid: RectangularGrid, p: int, tol: float = 0.001
+    ):
         """
         Parameters
         ----------
@@ -249,17 +252,19 @@ class MultivariateSamplerOnRectangularGrid:
         # lambdas shape (p, ), r_matrix shape (p, p)
         lambdas, r_matrix = self.compute_spectral_decomposition()
         if self._get_level(lambdas) > self.tol:
-            raise ValueError("Embedding is not positive definite within the tolerance level.")
-        lambdas = xp.maximum(lambdas, xp.array(0.))
+            raise ValueError(
+                "Embedding is not positive definite within the tolerance level."
+            )
+        lambdas = xp.maximum(lambdas, xp.array(0.0))
         shape = self.sampling_grid.n + (1, self.p)
         # e shape (n1, ..., nd, p, 1)
         e = randn(*lambdas.shape) + 1j * randn(*lambdas.shape)
         y = xp.expand_dims(xp.sqrt(lambdas) * e, -1)
         y = xp.matmul(r_matrix, y)
         w = (
-                1
-                / xp.sqrt(xp.array(prod_list(self.sampling_grid.n)))
-                * xp.real(fftn(y, axes=self.spatial_axes))
+            1
+            / xp.sqrt(xp.array(prod_list(self.sampling_grid.n)))
+            * xp.real(fftn(y, axes=self.spatial_axes))
         )
         for i, n in enumerate(self.grid.n):
             w = xp.take(w, arange(n), i)
@@ -284,33 +289,33 @@ class MultivariateSamplerOnRectangularGrid:
 class SamplerOnRectangularGridTapered(SamplerOnRectangularGrid):
     """
     Class that allows to define efficient samplers on rectangular grids for tapered covariance models.
-    
+
     This sampler automatically converts a base covariance model into a tapered covariance model
     using the specified taper function. This is useful for creating sparse covariance matrices
     while preserving the overall structure of the base model.
-    
+
     Attributes
     ----------
     model: CovarianceModel
         Original covariance model (before tapering)
-    
+
     tapered_model: TaperedCovarianceModel
         The tapered version of the original model
-        
+
     taper: CovarianceTaper
         The taper function used to modify the covariance
-        
+
     grid: RectangularGrid
         Grid on which we wish to sample
-        
+
     tol: float
         Tolerance level for circulant embedding
-        
+
     Notes
     -----
     This sampler accounts for the grid's mask by setting missing values to zero.
     The tapering is applied to the covariance model before sampling.
-    
+
     Examples
     --------
     >>> from debiased_spatial_whittle.models.univariate import ExponentialModel
@@ -324,38 +329,38 @@ class SamplerOnRectangularGridTapered(SamplerOnRectangularGrid):
     >>> sample.shape
     (256, 128)
     """
-    
+
     def __init__(
-        self, 
-        model: CovarianceModel, 
-        grid: RectangularGrid, 
-        taper: CovarianceTaper = None, 
+        self,
+        model: CovarianceModel,
+        grid: RectangularGrid,
+        taper: CovarianceTaper = None,
         taper_range: float = None,
-        tol: float = 0.01
+        tol: float = 0.01,
     ):
         """
         Parameters
         ----------
         model: CovarianceModel
             Original covariance model from which we wish to sample
-            
+
         grid: RectangularGrid
             Grid on which we wish to sample
-            
+
         taper: CovarianceTaper, optional
-            Taper function to apply to the covariance model. If None, 
+            Taper function to apply to the covariance model. If None,
             a default WendlandTaper is used.
-            
+
         taper_range: float, optional
             Range parameter for the taper function. Required if taper is None.
-            
+
         tol: float
-            Tolerance level for circulant embedding. The circulant embedding method 
-            embeds the covariance matrix into a circulant matrix, which is then 
-            diagonal in the Fourier domain. However, the circulant embedding might 
-            not be non-negative definite. This results in negative values on the 
+            Tolerance level for circulant embedding. The circulant embedding method
+            embeds the covariance matrix into a circulant matrix, which is then
+            diagonal in the Fourier domain. However, the circulant embedding might
+            not be non-negative definite. This results in negative values on the
             diagonal. We compute the absolute value of the sum of negative values,
-            and the sum of positive values. If the ratio of the two is greater than 
+            and the sum of positive values. If the ratio of the two is greater than
             the tolerance level, we raise an error.
         """
         # Import taper classes if needed
@@ -363,26 +368,27 @@ class SamplerOnRectangularGridTapered(SamplerOnRectangularGrid):
             if taper_range is None:
                 raise ValueError("taper_range must be specified when taper is None")
             from debiased_spatial_whittle.models.tapers import WendlandTaper
+
             taper = WendlandTaper(range=taper_range)
-        
+
         # Create tapered model
         self._original_model = model
         self._taper = taper
         tapered_model = TaperedCovarianceModel(model, taper)
-        
+
         # Initialize parent class with tapered model
         super().__init__(tapered_model, grid, tol)
-    
+
     @property
     def original_model(self) -> CovarianceModel:
         """Original covariance model (before tapering)"""
         return self._original_model
-    
+
     @property
     def taper(self) -> CovarianceTaper:
         """Taper function used for the covariance model"""
         return self._taper
-    
+
     @property
     def tapered_model(self) -> TaperedCovarianceModel:
         """Tapered covariance model used for sampling"""

@@ -93,6 +93,9 @@ class BackendManager:
     @classmethod
     def get_backend(cls):
         cls.block = True
+        if cls.backend_name == "torch" and not TORCH_INSTALLED:
+            warnings.warn("Module Torch not found, falling back to numpy backend.")
+            cls.backend_name = "numpy"
         if cls.backend_name == "numpy":
             numpy.to_cpu = lambda x: x
             numpy.to_numpy = lambda x: x
@@ -105,6 +108,7 @@ class BackendManager:
             return cupy
         elif cls.backend_name == "autograd":
             import autograd.numpy
+
             return autograd.numpy
         elif cls.backend_name == "torch":
             torch.set_default_device(cls.device)
