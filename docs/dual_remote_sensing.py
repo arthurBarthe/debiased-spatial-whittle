@@ -13,7 +13,12 @@ from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
 from debiased_spatial_whittle.grids import RectangularGrid
 from debiased_spatial_whittle.sampling import MultivariateSamplerOnRectangularGrid
 
-from debiased_spatial_whittle.inference import Periodogram, ExpectedPeriodogram, MultivariateDebiasedWhittle, Estimator
+from debiased_spatial_whittle.inference.periodogram import ExpectedPeriodogram
+from debiased_spatial_whittle.inference.multivariate_periodogram import Periodogram
+from debiased_spatial_whittle.inference.likelihood import (
+    MultivariateDebiasedWhittle,
+    Estimator,
+)
 
 # ##Grid and model specification
 
@@ -28,16 +33,17 @@ s = sampler()
 
 plt.figure()
 plt.subplot(1, 2, 1)
-plt.imshow(s[..., 0], cmap="seismic")
+plt.imshow(s.values[..., 0], cmap="seismic")
 plt.subplot(1, 2, 2)
-plt.imshow(s[..., 1], cmap="seismic")
+plt.imshow(s.values[..., 1], cmap="seismic")
 plt.show()
 
 # ##Parameter inference
 
 latent_model = SquaredExponentialModel(rho=1.0)
 model = DualRemoteSensing(latent_model, sigma1=0.01, sigma2=0.01)
-model.set_param_bounds(dict(sigma1=(0.001, 1.0), sigma2=(0.001, 1.0)))
+model.set_parameter_bounds("sigma1", (0.001, 1.0))
+model.set_parameter_bounds("sigma2", (0.001, 1.0))
 
 periodogram = Periodogram()
 dbw = MultivariateDebiasedWhittle(periodogram, ExpectedPeriodogram(grid, periodogram))
@@ -50,7 +56,7 @@ import numpy as np
 
 xs = np.stack(np.mgrid[:64, :64], -1).reshape(-1, 2)
 ys = model.predict(
-    (xs, xs), (s[..., 0].reshape((-1, 1)), s[..., 1].reshape((-1, 1))), xs
+    (xs, xs), (s.values[..., 0].reshape((-1, 1)), s.values[..., 1].reshape((-1, 1))), xs
 )
 ys = ys.reshape((64, 64))
 plt.figure()
