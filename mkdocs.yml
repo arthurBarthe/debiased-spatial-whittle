@@ -1,5 +1,5 @@
 site_name: Documentation Debiased Spatial Whittle
-
+site_url: ""
 use_directory_urls: false
 
 theme:
@@ -14,9 +14,11 @@ theme:
 plugins:
 - search
 - mkdocs-jupyter:
-    include: ['3dexponential.py', 'france.py', 'circle.py', 'multivariate_simple.py', 'multivariate_two_grids.py', 'non-isotropic.py',
+    include: ['3dexponential.py', 'france.py', 'circle.py', 'multivariate_simple.py', 'multivariate_two_grids.py',
     'anisotropic.py', 'france_interpolation.py', 'dual_remote_sensing.py']
     execute: true
+    cache: false
+    no_prompt: true
 - mkdocstrings:
     handlers:
       python:

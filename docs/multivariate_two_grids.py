@@ -16,15 +16,18 @@ from debiased_spatial_whittle.inference.multivariate_periodogram import Periodog
 from debiased_spatial_whittle.inference.periodogram import ExpectedPeriodogram
 from debiased_spatial_whittle.inference.likelihood import MultivariateDebiasedWhittle
 from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.sampling.simulation import SamplerBUCOnRectangularGrid
+from debiased_spatial_whittle.sampling.simulation import (
+    MultivariateSamplerOnRectangularGrid,
+)
 
 # ##Grid specification
 
-g = RectangularGrid((256, 256), nvars=2)
-g.mask = np.random.rand(*g.mask.shape) > 0.2
-x, y = g.grid_points
-g.mask[..., 0] = np.mod(x, 40) <= 20
-g.mask[..., 1] = np.mod(x, 40) > 20
+shape = (256, 256)
+mask = np.random.rand(*shape, 2) > 0.2
+x = np.arange(shape[0])
+mask[..., 0] = np.mod(x, 40) <= 20
+mask[..., 1] = np.mod(x, 40) > 20
+g = RectangularGrid(shape, mask=mask, nvars=2)
 
 # ##Model definition
 
@@ -34,14 +37,14 @@ bvm
 
 # ##Sample generation
 
-s = SamplerBUCOnRectangularGrid(bvm, g)
+s = MultivariateSamplerOnRectangularGrid(bvm, g, p=2)
 data = s()
 
 fig = plt.figure()
 ax = fig.add_subplot(1, 2, 1)
-ax.imshow(data[..., 0], cmap="Spectral")
+ax.imshow(data.values[..., 0], cmap="Spectral")
 ax = fig.add_subplot(1, 2, 2)
-ax.imshow(data[..., 1], cmap="Spectral")
+ax.imshow(data.values[..., 1], cmap="Spectral")
 plt.show()
 
 # ##Inference
@@ -55,6 +58,7 @@ db = MultivariateDebiasedWhittle(p, ep)
 rs = np.linspace(-0.95, 0.95, 100)
 lkhs = np.zeros_like(rs)
 
+bvm.unfreeze()
 for i, r in enumerate(rs):
     bvm.r = r
     lkhs[i] = db(data, bvm)
