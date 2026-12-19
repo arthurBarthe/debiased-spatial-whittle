@@ -3,7 +3,7 @@ from itertools import product
 
 xp = BackendManager.get_backend()
 
-from typing import Tuple
+from typing import Tuple, Union
 
 from debiased_spatial_whittle.grids.spatial_kernel import spatial_kernel
 from debiased_spatial_whittle.utils import prod_list
@@ -187,13 +187,13 @@ class Periodogram(Freezable):
         self._fold = value
 
     @lru_cache_frozen
-    def __call__(self, sample: SampleOnRectangularGrid):
+    def __call__(self, sample: Union[xp.ndarray, SampleOnRectangularGrid]):
         """
         Computes the periodogram of the data.
 
         Parameters
         ----------
-        sample: SampleOnRectangularGrid
+        sample: ndarray | SampleOnRectangularGrid
             Sampled data on the grid. Can either be an ndarray, or an instance of SampleOnRectangularGrid.
             In the latter case, repeated calls to this method will access cached values of the periodogram
             rather than carrying out the same computation again.
@@ -207,7 +207,10 @@ class Periodogram(Freezable):
         """
         # freeze on first call
         self.freeze()
-        values = sample.values * self.taper(sample.grid.n)
+        if isinstance(sample, SampleOnRectangularGrid):
+            values = sample.values * self.taper(sample.grid.n)
+        else:
+            values = sample * self.taper(sample.shape)
         norm = 1 / prod_list(values.shape)
         if self.fold:
             periodogram_values = norm * xp.abs(fftn(values)) ** 2
@@ -375,7 +378,11 @@ class ExpectedPeriodogram(Freezable):
         """
         spatial_shape = self.grid.n
         n_spatial_dim = self.grid.ndim
-        cg = self.grid.spatial_kernel(self.taper) if d == (0, 0) else spatial_kernel(self.grid.mask, d)
+        cg = (
+            self.grid.spatial_kernel(self.taper)
+            if d == (0, 0)
+            else spatial_kernel(self.grid.mask, d)
+        )
         for i in range(acv.ndim - cg.ndim):
             cg = xp.expand_dims(cg, n_spatial_dim)
         cbar = cg * acv if apply_cg else acv
@@ -383,8 +390,10 @@ class ExpectedPeriodogram(Freezable):
         # now we need to "fold" the spatial dimensions
         zeros_ = ((0, 0),) * (acv.ndim - n_spatial_dim)
         if fold:
-            result = zeros(spatial_shape + acv.shape[n_spatial_dim:], dtype=xp.complex128)
-            
+            result = zeros(
+                spatial_shape + acv.shape[n_spatial_dim:], dtype=xp.complex128
+            )
+
             # Generic implementation for any dimension using product
             for indexes in product(*[(0, 1) for _ in range(n_spatial_dim)]):
                 # Build slices for cbar
@@ -414,7 +423,7 @@ class ExpectedPeriodogram(Freezable):
         return out
 
     @lru_cache_frozen
-    def jacobian(self, model: ModelInterface, param_names = None):
+    def jacobian(self, model: ModelInterface, param_names=None):
         """
         Evaluate the jacobian of the expected periodogram with respect to the model's parameters.
 

@@ -1,5 +1,3 @@
-import logging
-
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
@@ -13,13 +11,14 @@ from debiased_spatial_whittle.models.univariate import (
     AnisotropicModel,
 )
 from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
+from debiased_spatial_whittle.inference.periodogram import (
+    Periodogram,
+    ExpectedPeriodogram,
+)
 from debiased_spatial_whittle.inference.least_squares import LeastSquareEstimator
 from debiased_spatial_whittle.inference.likelihood import DebiasedWhittle, Estimator
 
 import matplotlib.pyplot as plt
-
-logging.basicConfig(level=logging.DEBUG)
 
 
 # ##Set up grid and model

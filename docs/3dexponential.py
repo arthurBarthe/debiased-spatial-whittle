@@ -9,7 +9,10 @@ from debiased_spatial_whittle.models.univariate import (
     SquaredExponentialModel,
     NuggetModel,
 )
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
+from debiased_spatial_whittle.inference.periodogram import (
+    Periodogram,
+    ExpectedPeriodogram,
+)
 from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
 from debiased_spatial_whittle.utils import video_plot_3d
 
@@ -25,10 +28,7 @@ model = NuggetModel(model, nugget=0.0001)
 sampler = SamplerOnRectangularGrid(model, grid)
 z = sampler()
 
-z.show()
-
-
-anim = video_plot_3d(z, get_title=lambda i: "", cmap="Spectral")
+anim = video_plot_3d(z.values, get_title=lambda i: "", cmap="Spectral")
 plt.close()
 HTML(anim.to_jshtml())
 

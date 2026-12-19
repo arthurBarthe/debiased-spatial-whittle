@@ -13,31 +13,26 @@ def ban_if_frozen(func):
     return wrapper
 
 
-def _make_hashable(value):
-    if isinstance(value, (list, tuple)):
-        return tuple(_make_hashable(v) for v in value)
-    if isinstance(value, dict):
-        return tuple(sorted((k, _make_hashable(v)) for k, v in value.items()))
-    return value
-
-
 def lru_cache_frozen(func):
     cached = lru_cache(maxsize=3)(func)
 
     def wrapper(*args, **kwargs):
         frozen = True
-        for arg in args:
-            if hasattr(arg, "frozen") and not arg.frozen:
-                frozen = False
+        for arg in list(args) + list(kwargs.values()):
+            if hasattr(arg, "frozen"):
+                if not arg.frozen:
+                    frozen = False
+            else:
+                try:
+                    hash(arg)
+                except TypeError:
+                    frozen = False
         if frozen:
             logging.debug(f"Using cached value - {func.__name__} - {repr(func)}")
             for arg in args:
                 if hasattr(arg, "frozen"):
                     arg.callers.append(cached)
-            return cached(
-                *_make_hashable(args),
-                **{k: _make_hashable(v) for k, v in kwargs.items()},
-            )
+            return cached(*args, **kwargs)
         else:
             logging.debug(f"Computing value. - {func.__name__} - {repr(func)}")
             return func(*args, **kwargs)
