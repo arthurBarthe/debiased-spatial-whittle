@@ -1,4 +1,5 @@
 from debiased_spatial_whittle.backend import BackendManager
+
 np = BackendManager.get_backend()
 
 assert_allclose = BackendManager.get_assert_allclose()
@@ -45,6 +46,7 @@ def test_oop():
     model = ExponentialModel(rho=rho, sigma=1)
     sampler = SamplerOnRectangularGrid(model, g)
     z = sampler()
+    model.unfreeze()
     model.rho = rho_lkh
     lkh_oop = d(z, model)
     # old version
@@ -69,6 +71,7 @@ def test_model_array():
     model.rho = rho
     sampler = SamplerOnRectangularGrid(model, g)
     z = sampler()
+    model.unfreeze()
     model.rho = np.arange(1, 20)
     lkh = d(z, model)
     print(lkh)
@@ -91,17 +94,18 @@ def test_whittle_grad():
     model.rho = 4
     sampler = SamplerOnRectangularGrid(model, g)
     z = sampler()
-    
+
     # Get parameter name for rho
     param_names = [model.parameter_names[0]]
-    
+
     # Compute likelihood and gradient using the gradient method
     lkh = d(z, model)
     grad_dict = d.gradient(z, model, param_names=param_names)
     grad = grad_dict[param_names[0]]
-    
+
     # Compute numerical gradient
     epsilon = 1e-6
+    model.unfreeze()
     model.rho = model.rho + epsilon
     lkh2 = d(z, model)
     grad_num = (lkh2 - lkh) / epsilon
@@ -123,24 +127,24 @@ def test_whittle_grad_multi():
     z = sampler()
     dbw = MultivariateDebiasedWhittle(p, ep_op)
     epsilon = 1e-8
-    
+
     # Get parameter name for r (first parameter of BivariateUniformCorrelation)
     param_name = bvm.parameter_names[0]
-    param_names = (param_name, )
+    param_names = (param_name,)
 
     # Compute likelihood and gradient using the gradient method
     lkh = dbw(z, bvm)
     grad_dict = dbw.gradient(z, bvm, param_names=param_names)
     grad = grad_dict[param_name]
-    
+
     # Compute numerical gradient
-    old_value = getattr(bvm, 'r')
+    old_value = getattr(bvm, "r")
     new_value = old_value + epsilon
-    setattr(bvm, 'r', new_value)
+    setattr(bvm, "r", new_value)
     lkh2 = dbw(z, bvm)
     grad_num = (lkh2 - lkh) / epsilon
     assert_allclose(grad, grad_num, rtol=0.001, atol=0)
-    setattr(bvm, 'r', old_value)
+    setattr(bvm, "r", old_value)
 
 
 def test_hessian_diagonal():
@@ -177,10 +181,10 @@ def test_fisher_multivariate():
     bvm.r = 0.3
     bvm.f = 1.5
     dbw = MultivariateDebiasedWhittle(p, ep_op)
-    
+
     # Get parameter names for r and f
     param_names = (bvm.parameter_names[0], bvm.parameter_names[1])
-    
+
     h = dbw.fisher(bvm, param_names=param_names)
     assert np.all(np.diag(h) > 0)
 
@@ -201,12 +205,7 @@ def test_jmat():
     jmat_sample = d.jmatrix_sample(model, param_names=param_names, n_sims=1000)
     print(jmat)
     print(jmat_sample)
-    assert_allclose(
-        jmat,
-        jmat_sample,
-        rtol=0.15,
-        atol=0.1
-    )
+    assert_allclose(jmat, jmat_sample, rtol=0.15, atol=0.1)
 
 
 def test_covmat():
@@ -261,29 +260,29 @@ def test_variance_of_estimates_sum_model():
     Test that variance_of_estimates works with a sum of two SquaredExponentialModel instances.
     """
     from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
-    
+
     # Create two SquaredExponentialModel instances with distinct names
     model1 = SquaredExponentialModel(rho=10, sigma=0.8, name="se1")
     model2 = SquaredExponentialModel(rho=5, sigma=0.5, name="se2")
-    
+
     # Sum the two models
     model = model1 + model2
     print(model)
-    
+
     grid = RectangularGrid((32, 32))
-    
+
     # Create DebiasedWhittle
     periodogram = Periodogram()
     ep = ExpectedPeriodogram(grid, periodogram)
     dbw = DebiasedWhittle(periodogram, ep)
-    
+
     # Get covariance matrix of estimates
     cov_mat = dbw.variance_of_estimates(model)
     print(cov_mat)
-    
+
     # Check that the covariance matrix has the correct shape
     assert cov_mat.shape[0] == model.n_parameters
     assert cov_mat.shape[1] == model.n_parameters
-    
+
     # Check that the covariance matrix is symmetric (within numerical tolerance)
     assert_allclose(cov_mat, cov_mat.T, rtol=1e-10, atol=1e-2)

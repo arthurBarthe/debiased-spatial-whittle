@@ -4,7 +4,6 @@ import logging
 
 
 def ban_if_frozen(func):
-
     def wrapper(self, *args, **kwargs):
         if hasattr(self, "frozen") and self.frozen:
             raise ValueError("Method is not available as the instance is frozen")
@@ -12,6 +11,14 @@ def ban_if_frozen(func):
             return func(self, *args, **kwargs)
 
     return wrapper
+
+
+def _make_hashable(value):
+    if isinstance(value, (list, tuple)):
+        return tuple(_make_hashable(v) for v in value)
+    if isinstance(value, dict):
+        return tuple(sorted((k, _make_hashable(v)) for k, v in value.items()))
+    return value
 
 
 def lru_cache_frozen(func):
@@ -27,7 +34,10 @@ def lru_cache_frozen(func):
             for arg in args:
                 if hasattr(arg, "frozen"):
                     arg.callers.append(cached)
-            return cached(*args, **kwargs)
+            return cached(
+                *_make_hashable(args),
+                **{k: _make_hashable(v) for k, v in kwargs.items()},
+            )
         else:
             logging.debug(f"Computing value. - {func.__name__} - {repr(func)}")
             return func(*args, **kwargs)
@@ -85,6 +95,7 @@ class Freezable:
 
 if __name__ == "__main__":
     import logging
+
     logging.basicConfig(level=logging.INFO)
     from debiased_spatial_whittle.models import SquaredExponentialModel
     from debiased_spatial_whittle.grids import RectangularGrid

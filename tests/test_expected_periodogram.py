@@ -120,9 +120,9 @@ def test_compare_to_mean_3d():
     shape = (8, 6, 9)
     grid = RectangularGrid(shape)
     model = ExponentialModel()
-    sampler = SamplerOnRectangularGrid(model, grid)
     model.rho = 1
     model.sigma = 1
+    sampler = SamplerOnRectangularGrid(model, grid)
     n_samples = 10000
     periodogram = Periodogram()
     expected_periodogram = ExpectedPeriodogram(grid, periodogram)
@@ -252,7 +252,7 @@ def test_gradient_expected_periodogram():
     model.rho = model.rho + epsilon
     ep2 = ep_op(model)
     jac = ep_op.jacobian(model)
-    g = jac[f'{model.name}_rho']
+    g = jac[f"{model.name}_rho"]
     g2 = (ep2 - ep1) / epsilon
     assert_allclose(g, g2, rtol=1e-3, atol=1e-2)
 
@@ -271,18 +271,18 @@ def test_gradient_expected_periodogram_bivariate():
     bvm = BivariateUniformCorrelation(model)
     bvm.r = 0.1
     bvm.f = 1.2
-    param_name = f'{bvm.name}_r'
+    param_name = f"{bvm.name}_r"
     jac = ep_op.jacobian(bvm)
     ep = ep_op(bvm)
     epsilon = 1e-6
     print(param_name)
-    old_value = getattr(bvm, 'r')
+    old_value = getattr(bvm, "r")
     new_value = old_value + epsilon
-    setattr(bvm, 'r', new_value)
+    setattr(bvm, "r", new_value)
     ep2 = ep_op(bvm)
     grad_num = (ep2 - ep) / epsilon
     assert_allclose(jac[param_name], grad_num, rtol=0.001, atol=0.01)
-    setattr(bvm, 'r', old_value)
+    setattr(bvm, "r", old_value)
 
 
 def test_gradient_expected_periodogram_sqExpCov():
@@ -302,7 +302,7 @@ def test_gradient_expected_periodogram_sqExpCov():
     model.rho = model.rho + epsilon
     ep2 = ep_op(model)
     jac = ep_op.jacobian(model)
-    g = jac[f'{model.name}_rho']
+    g = jac[f"{model.name}_rho"]
     g2 = (ep2 - ep1) / epsilon
     assert_allclose(g, g2, rtol=1e-2, atol=1e-2)
 
