@@ -8,16 +8,15 @@
 
 import matplotlib.pyplot as plt
 
-from debiased_spatial_whittle.models import DualRemoteSensing
-from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
-from debiased_spatial_whittle.grids import RectangularGrid
-from debiased_spatial_whittle.sampling import MultivariateSamplerOnRectangularGrid
-
-from debiased_spatial_whittle.inference.periodogram import ExpectedPeriodogram
-from debiased_spatial_whittle.inference.multivariate_periodogram import Periodogram
-from debiased_spatial_whittle.inference.likelihood import (
-    MultivariateDebiasedWhittle,
+from debiased_spatial_whittle.api import (
+    DualRemoteSensing,
     Estimator,
+    ExpectedPeriodogram,
+    MultivariateDebiasedWhittle,
+    MultivariatePeriodogram,
+    MultivariateSamplerOnRectangularGrid,
+    RectangularGrid,
+    SquaredExponentialModel,
 )
 
 # ##Grid and model specification
@@ -45,7 +44,7 @@ model = DualRemoteSensing(latent_model, sigma1=0.01, sigma2=0.01)
 model.set_parameter_bounds("sigma1", (0.001, 1.0))
 model.set_parameter_bounds("sigma2", (0.001, 1.0))
 
-periodogram = Periodogram()
+periodogram = MultivariatePeriodogram()
 dbw = MultivariateDebiasedWhittle(periodogram, ExpectedPeriodogram(grid, periodogram))
 estimator = Estimator(dbw)
 estimator(model, s, opt_callback=lambda *args, **kwargs: print(*args, **kwargs))

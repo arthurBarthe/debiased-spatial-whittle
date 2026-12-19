@@ -1,4 +1,5 @@
 import logging
+
 logging.basicConfig(level=logging.ERROR)
 from debiased_spatial_whittle.backend import BackendManager
 
@@ -7,20 +8,26 @@ BackendManager.device = "cuda:0"
 
 xp = BackendManager.get_backend()
 
-from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.models.base import Sum2Models, SigmoidReparameterizedModel, LogScaleReparameterizedModel
-from debiased_spatial_whittle.models.univariate import (
+from debiased_spatial_whittle.api import (
+    DebiasedWhittle,
+    Estimator,
     ExponentialModel,
-    SquaredExponentialModel,
+    ExpectedPeriodogram,
+    LeastSquareEstimator,
     NuggetModel,
+    Periodogram,
+    RectangularGrid,
+    SamplerOnRectangularGrid,
+    SquaredExponentialModel,
 )
-
-from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
-from debiased_spatial_whittle.inference.least_squares import LeastSquareEstimator
-from debiased_spatial_whittle.inference.likelihood import DebiasedWhittle, Estimator
-from debiased_spatial_whittle.inference.diagnostics import corner_plot_variance_of_estimates
-
+from debiased_spatial_whittle.models.base import (
+    LogScaleReparameterizedModel,
+    SigmoidReparameterizedModel,
+    Sum2Models,
+)
+from debiased_spatial_whittle.inference.diagnostics import (
+    corner_plot_variance_of_estimates,
+)
 
 
 import matplotlib.pyplot as plt
@@ -69,5 +76,7 @@ estimator = Estimator(debiased_whittle)
 estimator(model, data, opt_callback=lambda *args, **kwargs: print(*args, **kwargs))
 print(model.base_model)
 
-fig = corner_plot_variance_of_estimates(model, grid, width=1200, height=1200, n_sims=100)
+fig = corner_plot_variance_of_estimates(
+    model, grid, width=1200, height=1200, n_sims=100
+)
 fig.show()

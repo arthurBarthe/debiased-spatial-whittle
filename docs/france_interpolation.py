@@ -7,13 +7,18 @@ import numpy as np
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
+
+from debiased_spatial_whittle.api import (
+    DebiasedWhittle,
+    Estimator,
+    ExpectedPeriodogram,
+    NuggetModel,
+    Periodogram,
+    RectangularGrid,
+    SamplerOnRectangularGrid,
+    SquaredExponentialModel,
+)
 import matplotlib.pyplot as plt
-import debiased_spatial_whittle.grids as grids
-from debiased_spatial_whittle.models.univariate import SquaredExponentialModel, NuggetModel
-from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
-from debiased_spatial_whittle.inference.likelihood import Estimator, DebiasedWhittle
 from debiased_spatial_whittle.grids.old import ImgGrid
 
 

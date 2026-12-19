@@ -1,15 +1,24 @@
 from debiased_spatial_whittle.backend import BackendManager
 
-BackendManager.set_backend('numpy')
+BackendManager.set_backend("numpy")
 
+from debiased_spatial_whittle.api import (
+    DebiasedWhittle,
+    Estimator,
+    ExponentialModel,
+    ExpectedPeriodogram,
+    NuggetModel,
+    Periodogram,
+    RectangularGrid,
+    SamplerOnRectangularGrid,
+    SquaredExponentialModel,
+)
 
-from debiased_spatial_whittle.models.univariate import ExponentialModel, SquaredExponentialModel, NuggetModel
-from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
-from debiased_spatial_whittle.inference.likelihood import Estimator, DebiasedWhittle
-from debiased_spatial_whittle.inference.diagnostics import GoodnessOfFit, generate_goodness_of_fit_plots, \
-    generate_goodness_of_fit_plots_3d
+from debiased_spatial_whittle.inference.diagnostics import (
+    GoodnessOfFit,
+    generate_goodness_of_fit_plots,
+    generate_goodness_of_fit_plots_3d,
+)
 
 model = SquaredExponentialModel(rho=8)
 model = NuggetModel(model, nugget=0.01)
@@ -35,8 +44,8 @@ for i_sample in range(1):
         model_est = SquaredExponentialModel(rho=1, name="model")
         model_est = NuggetModel(model_est, nugget=0.01, name="nugget")
         model_est.freeze_parameter("nugget_nugget")
-        model_est.set_parameter_bounds('model_rho', (1., 100.))
-        model_est.set_parameter_bounds('model_sigma', (1 / 10, 10))
+        model_est.set_parameter_bounds("model_rho", (1.0, 100.0))
+        model_est.set_parameter_bounds("model_sigma", (1 / 10, 10))
         return model_est
 
     model_est = get_model_est()

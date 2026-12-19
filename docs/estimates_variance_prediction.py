@@ -4,20 +4,27 @@
 # ##Imports
 
 from debiased_spatial_whittle.backend import BackendManager
+
 BackendManager.set_backend("torch")
 xp = BackendManager.get_backend()
 
+from debiased_spatial_whittle.api import (
+    DebiasedWhittle,
+    Estimator,
+    ExponentialModel,
+    ExpectedPeriodogram,
+    NuggetModel,
+    Periodogram,
+    RectangularGrid,
+    SamplerOnRectangularGrid,
+)
+
 import matplotlib.pyplot as plt
-from debiased_spatial_whittle.models.univariate import ExponentialModel, NuggetModel
-from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
-from debiased_spatial_whittle.inference.likelihood import Estimator, DebiasedWhittle
 
 import torch
+
 # ##Model Specification
-model = NuggetModel(ExponentialModel(rho=10., sigma=0.9),
-                    nugget=0.1)
+model = NuggetModel(ExponentialModel(rho=10.0, sigma=0.9), nugget=0.1)
 
 # ##Grid specification
 
@@ -41,11 +48,10 @@ expected_periodogram = ExpectedPeriodogram(grid_circle, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle, use_gradients=False)
 
-model_est = NuggetModel(ExponentialModel(rho=1., sigma=1.),
-                    nugget=0.01)
+model_est = NuggetModel(ExponentialModel(rho=1.0, sigma=1.0), nugget=0.01)
 model_est.set_parameter_bounds("NuggetModel_nugget", (0.001, 0.1))
-model_est.set_parameter_bounds("ExponentialModel_rho", (1., 20.))
-model_est.set_parameter_bounds("ExponentialModel_sigma", (0.1, 10.))
+model_est.set_parameter_bounds("ExponentialModel_rho", (1.0, 20.0))
+model_est.set_parameter_bounds("ExponentialModel_sigma", (0.1, 10.0))
 
 estimate = estimator(model_est, z)
 print("Estimated nugget: ", model_est.nugget)

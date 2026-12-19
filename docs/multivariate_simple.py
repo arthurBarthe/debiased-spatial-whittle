@@ -10,14 +10,15 @@ from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
 
-from debiased_spatial_whittle.models.univariate import Matern32Model
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
-from debiased_spatial_whittle.inference.multivariate_periodogram import Periodogram
-from debiased_spatial_whittle.inference.periodogram import ExpectedPeriodogram
-from debiased_spatial_whittle.inference.likelihood import MultivariateDebiasedWhittle, Estimator
-from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.sampling.simulation import (
+from debiased_spatial_whittle.api import (
+    BivariateUniformCorrelation,
+    Estimator,
+    ExpectedPeriodogram,
+    Matern32Model,
+    MultivariateDebiasedWhittle,
+    MultivariatePeriodogram,
     MultivariateSamplerOnRectangularGrid,
+    RectangularGrid,
 )
 
 # ##Grid specification
@@ -48,7 +49,7 @@ plt.show()
 
 # ##Profile likelihood plot for the correlation parameter
 
-p = Periodogram()
+p = MultivariatePeriodogram()
 p.fold = True
 
 ep = ExpectedPeriodogram(g, p)

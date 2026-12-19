@@ -3,17 +3,16 @@
 # ##Imports
 import matplotlib.pyplot as plt
 from IPython.display import HTML
-from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.inference.likelihood import DebiasedWhittle, Estimator
-from debiased_spatial_whittle.models.univariate import (
-    SquaredExponentialModel,
-    NuggetModel,
-)
-from debiased_spatial_whittle.inference.periodogram import (
-    Periodogram,
+from debiased_spatial_whittle.api import (
+    DebiasedWhittle,
+    Estimator,
     ExpectedPeriodogram,
+    NuggetModel,
+    Periodogram,
+    RectangularGrid,
+    SamplerOnRectangularGrid,
+    SquaredExponentialModel,
 )
-from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
 from debiased_spatial_whittle.utils import video_plot_3d
 
 # ##Grid and model specification

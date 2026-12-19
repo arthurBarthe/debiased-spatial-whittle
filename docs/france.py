@@ -8,16 +8,18 @@ from debiased_spatial_whittle.backend import BackendManager
 BackendManager.set_backend("numpy")
 xp = BackendManager.get_backend()
 
-import matplotlib.pyplot as plt
-from debiased_spatial_whittle.models.spectral import SpectralMatern
-from debiased_spatial_whittle.models.univariate import Matern32Model
-from debiased_spatial_whittle.grids.base import RectangularGrid, FourierGrid
-from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import (
-    Periodogram,
+from debiased_spatial_whittle.api import (
+    DebiasedWhittle,
+    Estimator,
     ExpectedPeriodogram,
+    FourierGrid,
+    Matern32Model,
+    Periodogram,
+    RectangularGrid,
+    SamplerOnRectangularGrid,
 )
-from debiased_spatial_whittle.inference.likelihood import Estimator, DebiasedWhittle
+
+import matplotlib.pyplot as plt
 from debiased_spatial_whittle.grids.old import ImgGrid
 from debiased_spatial_whittle.sampling.samples import FourierValues
 

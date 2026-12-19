@@ -10,12 +10,17 @@ xp = BackendManager.get_backend()
 
 # ##Imports
 
+from debiased_spatial_whittle.api import (
+    DebiasedWhittle,
+    Estimator,
+    ExpectedPeriodogram,
+    Periodogram,
+    RectangularGrid,
+    SamplerOnRectangularGrid,
+    SquaredExponentialModel,
+)
+
 import matplotlib.pyplot as plt
-from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
-from debiased_spatial_whittle.grids.base import RectangularGrid
-from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
-from debiased_spatial_whittle.inference.likelihood import Estimator, DebiasedWhittle
 
 # ##Model Specification
 
@@ -49,5 +54,7 @@ estimator = Estimator(debiased_whittle, use_gradients=False)
 
 model_est = SquaredExponentialModel(sigma=0.9)
 model_est.fix_parameter("sigma")
-estimate = estimator(model_est, sample, opt_callback=lambda *args, **kwargs: print(*args))
+estimate = estimator(
+    model_est, sample, opt_callback=lambda *args, **kwargs: print(*args)
+)
 print(estimate)
