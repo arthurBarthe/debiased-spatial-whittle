@@ -1,10 +1,15 @@
-from functools import cached_property, lru_cache
+from __future__ import annotations
 
-from debiased_spatial_whittle.inference.tapers import Taper
-from debiased_spatial_whittle.models.base import CovarianceModel
+from functools import cached_property, lru_cache
+from typing import TYPE_CHECKING
+
 from debiased_spatial_whittle.grids.spatial_kernel import spatial_kernel
 from debiased_spatial_whittle.backend import BackendManager
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen, lru_cache_frozen
+
+if TYPE_CHECKING:
+    from debiased_spatial_whittle.inference.tapers import Taper
+    from debiased_spatial_whittle.models.base import CovarianceModel
 
 xp = BackendManager.get_backend()
 
@@ -16,7 +21,6 @@ ifftshift = xp.fft.ifftshift
 arange = BackendManager.get_arange()
 ones = BackendManager.get_ones()
 fftfreq = xp.fft.fftfreq
-
 
 
 class RectangularGrid(Freezable):
@@ -102,7 +106,9 @@ class RectangularGrid(Freezable):
         self.freeze()
 
     def __repr__(self):
-        return f"RectangularGrid(shape={self.n}, delta={self.delta}, nvars={self.nvars})"
+        return (
+            f"RectangularGrid(shape={self.n}, delta={self.delta}, nvars={self.nvars})"
+        )
 
     @property
     def n(self) -> tuple[int, ...]:
@@ -373,9 +379,9 @@ class RectangularGrid(Freezable):
 class FourierGrid(Freezable):
     """
     Grid class for Fourier space, wrapping a RectangularGrid.
-    
+
     The extent and delta for this grid are based on the Fourier frequencies of the underlying grid.
-    
+
     Attributes
     ----------
     n: tuple[int, ...]
@@ -407,7 +413,9 @@ class FourierGrid(Freezable):
         grid : RectangularGrid
             The underlying rectangular grid to wrap.
         """
-        assert isinstance(grid, RectangularGrid), "grid must be an instance of RectangularGrid"
+        assert isinstance(
+            grid, RectangularGrid
+        ), "grid must be an instance of RectangularGrid"
         self._n = grid.n
         self._nvars = grid.nvars
         self._original_grid = grid
@@ -434,7 +442,10 @@ class FourierGrid(Freezable):
     def delta(self) -> tuple[float, ...]:
         """frequency spacing along all dimensions."""
         import numpy as np
-        return tuple([1 / (n_i * d_i) for n_i, d_i in zip(self.n, self._original_grid.delta)])
+
+        return tuple(
+            [1 / (n_i * d_i) for n_i, d_i in zip(self.n, self._original_grid.delta)]
+        )
 
     @property
     def nvars(self) -> int:
@@ -455,6 +466,7 @@ class FourierGrid(Freezable):
     def extent(self) -> tuple[float, ...]:
         """frequency extent of the grid."""
         import numpy as np
+
         return tuple([1 / d_i for d_i in self._original_grid.delta])
 
     @property
