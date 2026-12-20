@@ -19,30 +19,31 @@ The general steps to follow to make a contribution are:
 
 7. **Create a Pull Request**: Finally, you create a pull request from your fork to the original repository. This allows the maintainers to review your changes and merge them if they are acceptable.
 
-Note that once you have cloned the repository, you will need to also install [poetry](https://python-poetry.org/),
+Note that once you have cloned the repository, you will need to also install [uv](https://docs.astral.sh/uv/),
 which we use for packaging and dependency managment.
 
 Having done so, you can create a virtual environment and install the package by running the following command from
 the directory corresponding to the package:
 
    ```bash
-      poetry install
+      uv sync
    ```
 
-If you run into some issue regarding the Python version, you can run
+If you run into some issue regarding the Python version, you can specify it with
    ```bash
-      poetry env use <path_to_python>
+      uv python install <version>
+      uv sync --python <version>
    ```
-where <path_to_python> is the path to a Python version compatible with the requirements in pyproject.toml.
+where <version> is a Python version compatible with the requirements in pyproject.toml.
 
 ### Unit tests
 Unit tests are run with pytest. On Pull-requests, the unit tests will be
 run. They can be run locally via the command
 
 ```bash
-   pytest
+   uv run pytest
 ```
-from the root of the directory, with your environment activated.
+from the root of the directory.
 
 ### Pre-commits
 We run ruff-format as a pre-commit hook. Specifically, this is set up via pre-commit in
@@ -57,7 +58,7 @@ The documentation is built using mkdocs. You can build and serve the documentati
 locally via the following command:
 
 ```bash
-   mkdocs serve
+   uv run mkdocs serve
 ```
 
 The Reference section is built from docstrings, however only referenced classes are displayed.
@@ -73,15 +74,7 @@ The structure of the documentation website is defined in mkdocs.yml, where files
 are expected to be found in the docs/ directory.
 
 ### Versioning
-Currently, versioning is handled manually using poetry, e.g.
-
-   ```bash
-      poetry version patch
-   ```
-or
-   ```bash
-      poetry version minor
-   ```
+Currently, versioning is handled manually by editing the `version` field in `pyproject.toml`.
 
 When creating a release in Github, the version tag should be set to match
 the version in th pyproject.toml. Creating a release in Github will trigger

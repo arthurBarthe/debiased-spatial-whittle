@@ -21,8 +21,8 @@ Additionally, the following people have greatly contributed to further developme
 - Thomas Goodwin
 - Olivia L. Walbert
 
-The overall structure of the package has also greatly improved thanks to suggestions made by reviewers [@MarineChap](https://github.com/MarineChap) and [@weiji14](https://github.com/weiji14) 
-for [publication](https://joss.theoj.org/papers/10.21105/joss.08323) in the [Journal of Open Source Software](https://joss.theoj.org/). 
+The overall structure of the package has also greatly improved thanks to suggestions made by reviewers [@MarineChap](https://github.com/MarineChap) and [@weiji14](https://github.com/weiji14)
+for [publication](https://joss.theoj.org/papers/10.21105/joss.08323) in the [Journal of Open Source Software](https://joss.theoj.org/).
 
 The SDW extends ideas from the Whittle likelihood and Debiased Whittle Likelihood to random fields and spatio-temporal data. In particular, it directly addresses the bias issue of the Whittle likelihood for observation domains with dimension greater than 2. It also allows us to work with rectangular domains (i.e., rather than square), missing observations, and complex shapes of data.
 
@@ -34,13 +34,13 @@ The documentation is available [here](https://debiased-spatial-whittle.readthedo
 
 The package can be installed via one of the following methods.
 
-1. Via the use of [Poetry](https://python-poetry.org/), by running the following command:
+1. Via [uv](https://docs.astral.sh/uv/), by running the following command:
 
    ```bash
-   poetry add debiased-spatial-whittle
+   uv add debiased-spatial-whittle
    ```
 
-2. Otherwise, you can directly install via pip:
+2. Via pip:
 
     ```bash
     pip install debiased-spatial-whittle
@@ -54,12 +54,18 @@ If you want to install with GPU dependencies (Cupy and Pytorch):
 
 1. You need an NVIDIA GPU
 2. You need to install the CUDA Toolkit. See for instance Cupy's [installation page](https://docs.cupy.dev/en/stable/install.html).
-3. You can install Cupy or pytorch yourself in your environment. Or you can specify an extra to poetry, e.g.
+3. You can install Cupy or pytorch yourself in your environment. Or you can specify an extra to uv, e.g.
 
    ```bash
-   poetry add debiased-spatial-whittle -E gpu12
+   uv add debiased-spatial-whittle --extra gpu12
    ```
    if you version of the CUDA toolkit is 12.* (use gpu11 if your version is 11.*)
+
+   Or with pip:
+
+   ```bash
+   pip install debiased-spatial-whittle[gpu12]
+   ```
 
 One way to check your CUDA version is to run the following command in a terminal:
 
@@ -69,10 +75,10 @@ One way to check your CUDA version is to run the following command in a terminal
 
 You can then switch to using e.g. Cupy instead of numpy as the backend via:
 
-   ```python
-    from debiased_spatial_whittle.backend import BackendManager
-    BackendManager.set_backend("cupy")
-   ```
+```python
+ from debiased_spatial_whittle.backend import BackendManager
+ BackendManager.set_backend("cupy")
+```
 
 This should be run before any other import from the debiased_spatial_whittle package.
 

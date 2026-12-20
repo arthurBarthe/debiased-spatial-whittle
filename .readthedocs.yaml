@@ -6,13 +6,10 @@ build:
     python: "3.10"
   jobs:
     post_create_environment:
-      # Install poetry
-      # https://python-poetry.org/docs/#installing-manually
-      - python -m pip install poetry
+      - curl -LsSf https://astral.sh/uv/install.sh | sh
     post_install:
-      # Install dependencies with 'docs' dependency group
-      # https://python-poetry.org/docs/managing-dependencies/#dependency-groups
-      - VIRTUAL_ENV=$READTHEDOCS_VIRTUALENV_PATH poetry install
+      - export PATH="$HOME/.local/bin:$PATH"
+      - uv sync --group dev
 
 mkdocs:
   configuration: mkdocs.yml

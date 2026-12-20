@@ -4,12 +4,12 @@ The package can be installed via one of the following methods.
 
 The package can be installed via one of the following methods.
 
-1. Via the use of [Poetry](https://python-poetry.org/), by running the following command:
+1. Via [uv](https://docs.astral.sh/uv/), by running the following command:
     ```bash
-    poetry add debiased-spatial-whittle
+    uv add debiased-spatial-whittle
     ```
 
-2. Otherwise, you can directly install via pip:
+2. Via pip:
     ```bash
     pip install debiased-spatial-whittle
     ```
@@ -22,12 +22,18 @@ If you want to install with GPU dependencies (Cupy and Pytorch):
 
 1. You need an NVIDIA GPU
 2. You need to install the CUDA Toolkit. See for instance Cupy's [installation page](https://docs.cupy.dev/en/stable/install.html).
-3. You can install Cupy or pytorch yourself in your environment. Or you can specify an extra to poetry, e.g.
+3. You can install Cupy or pytorch yourself in your environment. Or you can specify an extra to uv, e.g.
 
    ```bash
-   poetry add debiased-spatial-whittle -E gpu12
+   uv add debiased-spatial-whittle --extra gpu12
    ```
    if you version of the CUDA toolkit is 12.* (use gpu11 if your version is 11.*)
+
+   Or with pip:
+
+   ```bash
+   pip install debiased-spatial-whittle[gpu12]
+   ```
 
 One way to check your CUDA version is to run the following command in a terminal:
 
