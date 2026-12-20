@@ -76,4 +76,9 @@ estimate
 
 gof = GoodnessOfFit(estimate, grid_circle, sample)
 fig = generate_goodness_of_fit_plots(gof)
-fig.show()
+
+# Display the diagnostic plots
+
+from IPython.display import HTML, display
+
+display(HTML(fig.to_html(full_html=False, include_plotlyjs="cdn")))
