@@ -71,6 +71,7 @@ nav:
           - 'Dual remote sensing': dual_remote_sensing.py
       - Interpolation: france_interpolation.py
   - Reference:
+      - api: api.md
       - grids: grids.md
       - models: models.md
       - sampling: sampling.md
