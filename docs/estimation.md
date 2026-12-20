@@ -2,9 +2,8 @@ The Debiased Whittle Likelihood estimator is based on the periodogram
 of the data and the expected periodogram corresponding to the combination
 of a sampling grid and covariance model.
 
-## :::debiased_spatial_whittle.inference.periodogram
-    options:
-        members: false
+### Periodogram
+
 This module provides tools to define a periodogram and to obtain
 its expectation, the expected periodogram.
 
@@ -25,25 +24,23 @@ where the summation is over grid points, and where $g_{\mathbf{s}}$
 is obtained from both the grid mask and the periodogram taper function.
 In practice, this is implemented using the Fast Fourier Transform.
 
-::: debiased_spatial_whittle.inference.periodogram
+#### ::: debiased_spatial_whittle.inference.periodogram
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
 
-## ::: debiased_spatial_whittle.inference.multivariate_periodogram
-    options:
-      members: false
+### Multivariate periodogram
+
 This module provides a class for the definition of a multi-variate periodogram.
 
-::: debiased_spatial_whittle.inference.multivariate_periodogram
+#### ::: debiased_spatial_whittle.inference.multivariate_periodogram
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
-## ::: debiased_spatial_whittle.inference.likelihood
-    options:
-      members: false
+### Debiased Whittle likelihood
+
 This module provides tools to define the Debiased Whittle Likelihood
 and the associated estimator. More specifically, the Debiased Whittle Likelihood
 is defined by,
@@ -74,50 +71,43 @@ $$
 $$
 where $\Theta$ is the parameter space, defined within the specified model.
 
-::: debiased_spatial_whittle.inference.likelihood
+#### ::: debiased_spatial_whittle.inference.likelihood
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
-## ::: debiased_spatial_whittle.inference.least_squares
-    options:
-          members: false
+### Least squares
+
 This module provides a method for a least-squares fit of the expected periodogram
 to the periodogram. This can be used for instance to obtain an initial guess
 before using Debiased Whittle estimation.
 
-::: debiased_spatial_whittle.inference.least_squares
+#### ::: debiased_spatial_whittle.inference.least_squares
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
-## ::: debiased_spatial_whittle.inference.diagnostics
-    options:
-          members: false
+### Diagnostics
 
 This module provides some diagnostic tools to assess how a covariance
 model fits a sampled random field.
 
-::: debiased_spatial_whittle.inference.diagnostics
+#### ::: debiased_spatial_whittle.inference.diagnostics
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
-## ::: debiased_spatial_whittle.inference.tapers
-    options:
-      members: false
+### Tapers
 
 This module provides taper functions applied to the observations before
 the computation of the periodogram.
 
-::: debiased_spatial_whittle.inference.tapers
+#### ::: debiased_spatial_whittle.inference.tapers
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
-## ::: debiased_spatial_whittle.inference.sgd_whittle
-    options:
-      members: false
+### Stochastic gradient descent
 
 This module provides a stochastic gradient descent (SGD) implementation
 of the Debiased Whittle likelihood, for scaling to very large grids. It provides
@@ -126,30 +116,26 @@ of the Debiased Whittle likelihood, for scaling to very large grids. It provides
 likelihood extracting values at specific frequency indices, and ``SGDTrainer``,
 a training algorithm based on ``torch.optim.SGD``.
 
-::: debiased_spatial_whittle.inference.sgd_whittle
+#### ::: debiased_spatial_whittle.inference.sgd_whittle
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
-## ::: debiased_spatial_whittle.inference.confidence
-    options:
-      members: false
+### Confidence intervals
 
 This module provides tools to compute the covariance of the parameter
 estimates and derive confidence intervals.
 
-::: debiased_spatial_whittle.inference.confidence
+#### ::: debiased_spatial_whittle.inference.confidence
     options:
         show_root_heading: false
         show_root_toc_entry: false
 
-## ::: debiased_spatial_whittle.inference.hypothesis_tests
-    options:
-      members: false
+### Hypothesis tests
 
 This module provides hypothesis tests to compare covariance models.
 
-::: debiased_spatial_whittle.inference.hypothesis_tests
+#### ::: debiased_spatial_whittle.inference.hypothesis_tests
     options:
         show_root_heading: false
         show_root_toc_entry: false
