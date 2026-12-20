@@ -126,7 +126,6 @@ class SampleOnRectangularGrid(Sample):
                 fig.update_xaxes(range=[0, extent[0]])
                 fig.update_yaxes(range=[0, extent[1]])
             fig.show()
-            return fig
 
         import matplotlib.pyplot as plt
 
@@ -147,7 +146,7 @@ class SampleOnRectangularGrid(Sample):
             ax.set_xlabel("x")
             ax.set_ylabel("y")
         plt.show()
-        return fig
+        plt.close(fig)
 
 
 class FourierValues(Sample):
@@ -290,7 +289,6 @@ class FourierValues(Sample):
                     ],
                 )
             fig.show()
-            return fig
 
         import matplotlib.pyplot as plt
 
@@ -319,4 +317,4 @@ class FourierValues(Sample):
             ax.set_xlabel("Frequency x")
             ax.set_ylabel("Frequency y")
         plt.show()
-        return fig
+        plt.close(fig)
