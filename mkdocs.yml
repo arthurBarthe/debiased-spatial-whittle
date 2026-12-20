@@ -76,7 +76,15 @@ nav:
   - Reference:
       - api: api.md
       - grids: grids.md
-      - models: models.md
+      - models:
+          - Overview: models.md
+          - Base: models/base.md
+          - Univariate models: models/univariate.md
+          - Bivariate models: models/bivariate.md
+          - Spectral models: models/spectral.md
+          - Dual remote sensing: models/dual_remote_sensing.md
+          - Tapered covariance: models/tapered.md
+          - Covariance tapers: models/tapers.md
       - sampling: sampling.md
       - inference: estimation.md
   - Contributing: contribute.md
