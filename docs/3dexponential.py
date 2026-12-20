@@ -22,6 +22,7 @@ grid = RectangularGrid(n)
 
 model = SquaredExponentialModel(rho=8.0, sigma=0.8)
 model = NuggetModel(model, nugget=0.0001)
+
 # ##Sample generation
 
 sampler = SamplerOnRectangularGrid(model, grid)

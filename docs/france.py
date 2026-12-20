@@ -28,6 +28,7 @@ from debiased_spatial_whittle.sampling.samples import FourierValues
 model = Matern32Model(rho=15)
 lags = xp.zeros((2,))
 model(lags)
+
 # ##Grid specification
 
 shape = (512, 512)
