@@ -114,6 +114,7 @@ the computation of the periodogram.
     options:
         show_root_heading: false
         show_root_toc_entry: false
+        show_if_no_docstring: true
 
 ## ::: debiased_spatial_whittle.inference.sgd_whittle
     options:
@@ -126,6 +127,7 @@ of the Debiased Whittle likelihood, for scaling to very large grids.
     options:
         show_root_heading: false
         show_root_toc_entry: false
+        show_if_no_docstring: true
 
 ## ::: debiased_spatial_whittle.inference.confidence
     options:
@@ -138,6 +140,7 @@ estimates and derive confidence intervals.
     options:
         show_root_heading: false
         show_root_toc_entry: false
+        show_if_no_docstring: true
 
 ## ::: debiased_spatial_whittle.inference.hypothesis_tests
     options:
@@ -149,3 +152,4 @@ This module provides hypothesis tests to compare covariance models.
     options:
         show_root_heading: false
         show_root_toc_entry: false
+        show_if_no_docstring: true

@@ -30,7 +30,13 @@ shape (n1, ..., nk, 2, 2).
 ### ::: debiased_spatial_whittle.models.spectral
 
 ### ::: debiased_spatial_whittle.models.dual_remote_sensing
+    options:
+        show_if_no_docstring: true
 
 ### ::: debiased_spatial_whittle.models.tapered
+    options:
+        show_if_no_docstring: true
 
 ### ::: debiased_spatial_whittle.models.tapers
+    options:
+        show_if_no_docstring: true
