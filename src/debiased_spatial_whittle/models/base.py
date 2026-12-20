@@ -34,6 +34,9 @@ except ImportError:
 
 
 class ModelParameter:
+    """Descriptor defining a model parameter, with its default value, bounds
+    and documentation."""
+
     def __init__(self, default, bounds=(None, None), doc="", latex_display: str = None):
         self.default = BackendManager.to_device(
             xp.squeeze(xp.asarray(default)).astype(xp.float64)
@@ -85,6 +88,8 @@ class ModelParameter:
 
 
 class ModelInterface(ABC):
+    """Abstract interface for named model objects."""
+
     def __init__(self):
         super().__init__()
 
@@ -293,6 +298,9 @@ class ModelInterface(ABC):
 
 
 class CovarianceModel(ModelInterface, Freezable):
+    """Base class for covariance models, combining a tuple of child models
+    and their parameters."""
+
     def __init__(self, children: tuple[ModelInterface], *params, name: str = None):
         self.name = name
         self._frozen_parameters = []
@@ -674,6 +682,9 @@ class CovarianceModel(ModelInterface, Freezable):
 
 
 class BaseCovarianceModel(CovarianceModel):
+    """Base class for covariance models without child models, such as the
+    univariate models."""
+
     def __init__(self, *params, name=None):
         super().__init__((), *params, name=name)
 
@@ -708,6 +719,9 @@ class SumModel(CovarianceModel):
 
 
 class Sum2Models(CovarianceModel):
+    """Combine two covariance models into a single model weighted by a
+    mixing parameter theta."""
+
     theta = ModelParameter(
         default=xp.pi / 4, bounds=(0, xp.pi / 2), latex_display=r"\theta"
     )
@@ -858,8 +872,14 @@ class LogScaleReparameterizedModel(ReparameterizedModel):
     def __init__(self, base_model: ModelInterface, sel: tuple[bool] = None):
         super().__init__(base_model)
         if not len(sel) == base_model.n_parameters:
-            raise ValueError("The sel tuple needs to have one boolean value per parameter of the base model.")
-        self.sel = xp.array(sel).astype(bool) if sel else xp.ones(self.base_model.n_parameters).astype(bool)
+            raise ValueError(
+                "The sel tuple needs to have one boolean value per parameter of the base model."
+            )
+        self.sel = (
+            xp.array(sel).astype(bool)
+            if sel
+            else xp.ones(self.base_model.n_parameters).astype(bool)
+        )
 
     def map_parameters(self, *params):
         mapped_params = []
@@ -1054,6 +1074,8 @@ class SigmoidReparameterizedModel(ReparameterizedModel, Freezable):
 
 
 class SeparableModel:
+    """Placeholder base class for separable covariance models (not yet implemented)."""
+
     pass
 
 

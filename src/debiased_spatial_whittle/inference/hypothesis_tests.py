@@ -15,6 +15,9 @@ from collections import namedtuple
 
 
 class TemporaryModel:
+    """Context manager that temporarily fixes the parameters of a model,
+    restoring their previous values on exit."""
+
     def __init__(self, model: CovarianceModel, fixed_parameters: dict):
         self.model = model
         self.free_params = model.free_params
@@ -56,7 +59,7 @@ class FixedParametersHT:
         n = lambdas.shape[0]
         zs = xp.random.randn(1000, n)
         lambdas = lambdas.reshape((n, 1))
-        sample = xp.matmul(zs ** 2, lambdas)
+        sample = xp.matmul(zs**2, lambdas)
         return sample
 
     def __call__(self, z: xp.array, level=0.05):
@@ -75,7 +78,7 @@ class FixedParametersHT:
         h_full_inv = inv(h_full)
         h_null_inv = xp.pad(inv(h_null), ((1, 0), (1, 0)))
         w_matrix = (
-                z.shape[0] * z.shape[1] / 2 * xp.matmul(j_full, -h_null_inv + h_full_inv)
+            z.shape[0] * z.shape[1] / 2 * xp.matmul(j_full, -h_null_inv + h_full_inv)
         )
         eigenvalues = eig(w_matrix)[0]
         sample_dist = self._sample_generalized_chi_squared(eigenvalues)

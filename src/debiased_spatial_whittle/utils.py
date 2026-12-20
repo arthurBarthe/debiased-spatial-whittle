@@ -4,6 +4,7 @@ import matplotlib.animation as animation
 
 
 def prod_list(l):
+    """Return the product of the elements of a sequence (1 for an empty sequence)."""
     if len(l) == 0:
         return 1
     else:

@@ -9,7 +9,10 @@ hanning = BackendManager.get_hanning()
 
 
 class Taper(Freezable):
-    def __init__(self, taper_func: Callable[[tuple[int] ], xp.ndarray]):
+    """Base class for taper functions applied to the observations before
+    computing the periodogram."""
+
+    def __init__(self, taper_func: Callable[[tuple[int]], xp.ndarray]):
         self.taper_func = taper_func
         super().__init__()
         self.freeze()
@@ -29,14 +32,17 @@ class Taper(Freezable):
 
 
 class ConstantTaper(Taper):
+    """Taper applying a constant unit weight to all observations."""
+
     def __init__(self):
         func = lambda shape: ones(shape)
         super().__init__(func)
 
 
 class HanningTaper(Taper):
-    def __init__(self):
+    """Taper applying a Hanning window to the observations."""
 
+    def __init__(self):
         def func(shape: tuple[int]):
             values = [hanning(n_i) for n_i in shape]
             grids = xp.meshgrid(*values, indexing="ij")

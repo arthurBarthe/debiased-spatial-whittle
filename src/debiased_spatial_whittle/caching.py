@@ -4,6 +4,8 @@ import logging
 
 
 def ban_if_frozen(func):
+    """Decorator that raises an error if the method is called on a frozen instance."""
+
     def wrapper(self, *args, **kwargs):
         if hasattr(self, "frozen") and self.frozen:
             raise ValueError("Method is not available as the instance is frozen")
@@ -14,6 +16,8 @@ def ban_if_frozen(func):
 
 
 def lru_cache_frozen(func):
+    """Decorator combining caching with the frozen state: the result is cached
+    only when all arguments are frozen or hashable."""
     cached = lru_cache(maxsize=3)(func)
 
     def wrapper(*args, **kwargs):
@@ -41,6 +45,9 @@ def lru_cache_frozen(func):
 
 
 class Freezable:
+    """Base class for objects whose state can be frozen, preventing further
+    modification and enabling caching of computed values."""
+
     def __init__(self):
         self.frozen = False
         self.parents = []

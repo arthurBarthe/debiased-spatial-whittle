@@ -21,6 +21,7 @@ except ModuleNotFoundError:
 
 
 def func(x):
+    """Return the elements of x in reverse order, as a tuple."""
     n = len(x)
     res = ()
 
@@ -52,6 +53,9 @@ def ravel_multi_index(coords, shape):
 
 
 class BackendManager:
+    """Manage the array backend (numpy, cupy or torch) used for all computations
+    in the package, including FFTs and random number generation."""
+
     backend_name = "torch"
     device = "cpu"
     block = False

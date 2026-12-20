@@ -20,6 +20,7 @@ arange = BackendManager.get_arange()
 
 
 def prod_list(l: Tuple[int]):
+    """Return the product of the elements of a sequence (1 for an empty sequence)."""
     l = list(l)
     if l == []:
         return 1

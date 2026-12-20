@@ -29,6 +29,7 @@ zeros = BackendManager.get_zeros()
 
 
 def prod_list(l):
+    """Return the product of the elements of a sequence (1 for an empty sequence)."""
     if len(l) == 0:
         return 1
     else:
@@ -36,6 +37,7 @@ def prod_list(l):
 
 
 def shape_two(shape):
+    """Double each element of a shape tuple."""
     new_shape = []
     for e in shape:
         new_shape.append(2 * e)
@@ -43,6 +45,8 @@ def shape_two(shape):
 
 
 def whittle_prime(per, e_per, e_per_prime, freq_mask):
+    """Compute the derivative of the Whittle likelihood with respect to the
+    model parameters."""
     n = prod_list(per.shape)
     if e_per.ndim != e_per_prime.ndim:
         out = []

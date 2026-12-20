@@ -13,6 +13,9 @@ ones_like = BackendManager.get_ones_like()
 
 
 class CovarianceFFT:
+    """Compute the covariance matrix of the parameter estimates using
+    FFT-based summations over the grid."""
+
     def __init__(self, grid: RectangularGrid):
         self.grid = grid
 
