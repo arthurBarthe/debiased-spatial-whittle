@@ -19,7 +19,6 @@ from debiased_spatial_whittle.api import (
     SamplerOnRectangularGrid,
 )
 
-import matplotlib.pyplot as plt
 from debiased_spatial_whittle.grids.old import ImgGrid
 from debiased_spatial_whittle.sampling.samples import FourierValues
 
@@ -39,9 +38,7 @@ sampler = SamplerOnRectangularGrid(model, grid_france)
 # ##Sample generation
 
 z = sampler()
-plt.figure()
-plt.imshow(z, origin="lower", cmap="RdBu")
-plt.show()
+z.show()
 
 # ##Inference
 
