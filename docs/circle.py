@@ -20,6 +20,13 @@ from debiased_spatial_whittle.api import (
     SquaredExponentialModel,
 )
 
+# Import the goodness-of-fit tools
+
+from debiased_spatial_whittle.inference.diagnostics import (
+    GoodnessOfFit,
+    generate_goodness_of_fit_plots,
+)
+
 # ##Model Specification
 
 # Define the true covariance model and display its parameters
@@ -62,3 +69,11 @@ model_est = SquaredExponentialModel(sigma=0.9)
 model_est.fix_parameter("sigma")
 estimate = estimator(model_est, sample)
 estimate
+
+# ##Goodness-of-fit
+
+# Assess the goodness of fit of the estimated model
+
+gof = GoodnessOfFit(estimate, grid_circle, sample)
+fig = generate_goodness_of_fit_plots(gof)
+fig.show()

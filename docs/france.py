@@ -23,6 +23,13 @@ from debiased_spatial_whittle.api import (
 from debiased_spatial_whittle.grids.old import ImgGrid
 from debiased_spatial_whittle.sampling.samples import FourierValues
 
+# Import the goodness-of-fit tools
+
+from debiased_spatial_whittle.inference.diagnostics import (
+    GoodnessOfFit,
+    generate_goodness_of_fit_plots,
+)
+
 
 # ##Model specification
 
@@ -69,3 +76,11 @@ model_est.set_parameter_bounds("Matern32Model_rho", (1.0, 100.0))
 model_est.set_parameter_bounds("Matern32Model_sigma", (0.1, 10.0))
 estimate = estimator(model_est, z)
 estimate
+
+# ##Goodness-of-fit
+
+# Assess the goodness of fit of the estimated model
+
+gof = GoodnessOfFit(estimate, grid_france, z)
+fig = generate_goodness_of_fit_plots(gof)
+fig.show()

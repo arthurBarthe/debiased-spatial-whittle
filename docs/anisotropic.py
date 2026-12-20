@@ -25,6 +25,13 @@ from debiased_spatial_whittle.api import (
     SquaredExponentialModel,
 )
 
+# Import the goodness-of-fit tools
+
+from debiased_spatial_whittle.inference.diagnostics import (
+    GoodnessOfFit,
+    generate_goodness_of_fit_plots,
+)
+
 
 # ##Set up grid and model
 
@@ -78,3 +85,11 @@ least_square(data, model_est_)
 estimator = Estimator(debiased_whittle)
 estimator(model_est_, data)
 model_est_
+
+# ##Goodness-of-fit
+
+# Assess the goodness of fit of the estimated model
+
+gof = GoodnessOfFit(model_est_, grid, data)
+fig = generate_goodness_of_fit_plots(gof)
+fig.show()

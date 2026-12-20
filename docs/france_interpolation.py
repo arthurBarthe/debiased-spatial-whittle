@@ -26,6 +26,13 @@ from debiased_spatial_whittle.api import (
 )
 from debiased_spatial_whittle.grids.old import ImgGrid
 
+# Import the goodness-of-fit tools
+
+from debiased_spatial_whittle.inference.diagnostics import (
+    GoodnessOfFit,
+    generate_goodness_of_fit_plots,
+)
+
 
 # ##Model specification
 
@@ -94,6 +101,14 @@ model_est.sigma = 0.9
 model_est.fix_parameter("sigma")
 estimate = estimator(model_est, z_obs)
 estimate
+
+# ##Goodness-of-fit
+
+# Assess the goodness of fit of the estimated model on the partial sample
+
+gof = GoodnessOfFit(estimate, grid_france, z_obs)
+fig = generate_goodness_of_fit_plots(gof)
+fig.show()
 
 
 # ##Interpolation
