@@ -14,13 +14,20 @@ ones_like = BackendManager.get_ones_like()
 
 class CovarianceFFT:
     """Compute the covariance matrix of the parameter estimates using
-    FFT-based summations over the grid."""
+    FFT-based summations over the grid.
+
+    Attributes
+    ----------
+    grid: RectangularGrid
+        Sampling grid over which the summations are carried out.
+    """
 
     def __init__(self, grid: RectangularGrid):
         self.grid = grid
 
     @property
     def g(self):
+        """Grid mask used in the summations."""
         return self.grid.mask
 
     @staticmethod
@@ -70,6 +77,22 @@ class CovarianceFFT:
         return_terms: bool = False,
         normalize: bool = False,
     ):
+        """Compute covariance terms by exact summation over grid lag pairs,
+        using the expected periodogram covariance diagonals.
+
+        Parameters
+        ----------
+        model: CovarianceModel
+            Covariance model of the data.
+        expected_periodogram: ExpectedPeriodogram
+            Expected periodogram object.
+        f, f2: ndarray, optional
+            Weighting arrays; default to arrays of ones.
+        return_terms: bool, default=False
+            If True, also return the list of individual summation terms.
+        normalize: bool, default=False
+            If True, normalize by the expected periodogram values.
+        """
         g = self.grid.mask
         n = g.shape
         n1, n2 = n
@@ -102,6 +125,20 @@ class CovarianceFFT:
         f2: xp.ndarray = None,
         normalize: bool = True,
     ) -> float:
+        """Compute covariance terms by exact summation over anti-diagonal
+        lags, using the expected periodogram covariance anti-diagonals.
+
+        Parameters
+        ----------
+        model: CovarianceModel
+            Covariance model of the data.
+        expected_periodogram: ExpectedPeriodogram
+            Expected periodogram object.
+        f, f2: ndarray, optional
+            Weighting arrays; default to arrays of ones.
+        normalize: bool, default=True
+            If True, normalize by the expected periodogram values.
+        """
         n = self.grid.n
         n1, n2 = n
         ep = expected_periodogram(model)
@@ -135,6 +172,16 @@ class CovarianceFFT:
     def fill_mat_separable1(
         self, model: CovarianceModel, expected_periodogram: ExpectedPeriodogram
     ):
+        """Fill a matrix of covariance terms, one diagonal per grid lag,
+        for separable computations.
+
+        Parameters
+        ----------
+        model: CovarianceModel
+            Covariance model of the data.
+        expected_periodogram: ExpectedPeriodogram
+            Expected periodogram object.
+        """
         n = self.grid.n
         n1, n2 = n
         mat = xp.zeros((n1 * n2, n1 * n2))

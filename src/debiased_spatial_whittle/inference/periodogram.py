@@ -169,6 +169,7 @@ class Periodogram(Freezable):
 
     @property
     def taper(self):
+        """Tapering function applied to the observations."""
         return self._taper
 
     @taper.setter

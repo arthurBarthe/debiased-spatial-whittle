@@ -1,16 +1,13 @@
-"""
-This module provides a method for a least-squares fit of the expected periodogram
-to the periodogram. This can be used for instance to obtain an initial guess
-before using Debiased Whittle estimation.
-"""
-
 from typing import Callable
 
 from debiased_spatial_whittle.backend import BackendManager
 
 xp = BackendManager.get_backend()
 
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
+from debiased_spatial_whittle.inference.periodogram import (
+    Periodogram,
+    ExpectedPeriodogram,
+)
 from debiased_spatial_whittle.models.base import CovarianceModel
 from scipy.optimize import least_squares
 
@@ -34,7 +31,7 @@ class LeastSquareEstimator:
         periodogram: Periodogram,
         expected_periodogram: ExpectedPeriodogram,
         verbose: int = 0,
-        **ls_kwargs
+        **ls_kwargs,
     ):
         """
         Parameters
@@ -79,7 +76,7 @@ class LeastSquareEstimator:
             bounds=bounds,
             verbose=self.verbose,
             x_scale="jac",
-            **self.ls_kwargs
+            **self.ls_kwargs,
         )
         return model
 

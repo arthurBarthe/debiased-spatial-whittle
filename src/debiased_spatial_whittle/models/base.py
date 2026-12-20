@@ -105,10 +105,12 @@ class ModelInterface(ABC):
 
     @abstractmethod
     def copy(self):
+        """Return a copy of the model."""
         raise NotImplementedError()
 
     @abstractmethod
     def frozen_copy(self):
+        """Return a frozen copy of the model."""
         raise NotImplementedError()
 
     @property
@@ -154,39 +156,48 @@ class ModelInterface(ABC):
 
     @abstractmethod
     def get_parameter(self, name: str):
+        """Return the value of the named parameter."""
         raise NotImplementedError()
 
     @abstractmethod
     def set_parameter(self, name, value) -> bool:
+        """Set the value of the named parameter. Returns True if the parameter was found."""
         raise NotImplementedError()
 
     def get_parameters(self, names: list[str]) -> tuple:
+        """Return the values of the named parameters as a tuple."""
         return tuple([self.get_parameter(name) for name in names])
 
     def set_parameters(self, name_values: dict[str, object]):
+        """Set the values of the parameters from a name-to-value dictionary."""
         for param_name, param_value in name_values.items():
             self.set_parameter(param_name, param_value)
 
     @abstractmethod
     def set_parameter_bounds(self, name: str, bounds: tuple[float, float]) -> None:
+        """Set the bounds of the named parameter."""
         raise NotImplementedError()
 
     # methods useful for optimizers --------------------
 
     def update_free_parameters(self, values):
+        """Update the free parameters from an array of values (used by optimizers)."""
         free_parameter_names = self.free_parameter_names
         self.set_parameters(dict(zip(free_parameter_names, values)))
 
     def free_parameter_values_to_array_deep(self):
+        """Return the free parameter values as an array."""
         return xp.array(self.free_parameters)
 
     def free_parameter_bounds_to_list_deep(self):
+        """Return the free parameter bounds as a list."""
         return self.free_parameter_bounds
 
     # --------------------------------------------------
 
     @abstractmethod
     def freeze_parameter(self, name, value) -> bool:
+        """Freeze the named parameter (exclude it from estimation)."""
         raise NotImplementedError()
 
     @abstractmethod
@@ -231,6 +242,7 @@ class ModelInterface(ABC):
         return self(lags)
 
     def jacobian(self, lags: xp.ndarray, param_names: tuple[str] = None) -> xp.ndarray:
+        """Compute the Jacobian of the model output with respect to the named parameters."""
         if BackendManager.backend_name != "torch":
             return self.jacobian_scipy(lags, param_names)
         if param_names is None:
@@ -322,6 +334,7 @@ class CovarianceModel(ModelInterface, Freezable):
         return bounds
 
     def assign_params(self, *params):
+        """Assign parameter values positionally to this model's own parameters."""
         for param_name, param_value in zip(self._parameters, params):
             setattr(self, param_name, param_value)
 
@@ -366,9 +379,11 @@ class CovarianceModel(ModelInterface, Freezable):
         self._name = value if value else self.__class__.__name__
 
     def copy(self):
+        """Return a copy of the model."""
         return Freezable.copy(self)
 
     def frozen_copy(self):
+        """Return a frozen copy of the model."""
         return Freezable.frozen_copy(self)
 
     @property
@@ -457,6 +472,7 @@ class CovarianceModel(ModelInterface, Freezable):
         return out
 
     def get_parameter(self, name: str):
+        """Return the value of the named parameter, searching child models if needed."""
         model_name, param_name = name.split("_", 1)
         if model_name == self.name:
             return getattr(self, param_name)
@@ -469,6 +485,7 @@ class CovarianceModel(ModelInterface, Freezable):
 
     @ban_if_frozen
     def set_parameter(self, name, value) -> bool:
+        """Set the value of the named parameter, searching child models if needed."""
         model_name, param_name = name.split("_", 1)
         if model_name == self.name:
             setattr(self, param_name, value)
@@ -483,6 +500,7 @@ class CovarianceModel(ModelInterface, Freezable):
 
     @ban_if_frozen
     def freeze_parameter(self, name):
+        """Freeze the named parameter (exclude it from estimation)."""
         if name.count("_") == 0:
             if name in self._parameters:
                 self._frozen_parameters.append(name)
@@ -678,6 +696,7 @@ class CovarianceModel(ModelInterface, Freezable):
 
     # ------------ backward compatibility ---------
     def fix_parameter(self, param_name: str):
+        """Alias for :meth:`freeze_parameter`."""
         self.freeze_parameter(param_name)
 
 
@@ -736,6 +755,7 @@ class Sum2Models(CovarianceModel):
         super().__init__((model1, model2), theta, name=name)
 
     def compute(self, lags: xp.ndarray, theta, *params) -> xp.ndarray:
+        """Compute the rotated sum of the two child models."""
         children_params = self._split_children_params(*params)
         acv1 = self.children[0].compute(lags, *children_params[0])
         acv2 = self.children[1].compute(lags, *children_params[1])
@@ -793,19 +813,23 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         self._name = name
 
     def copy(self):
+        """Return a copy of the model."""
         duplicate = Freezable.copy(self)
         duplicate.base_model.unfreeze()
         return duplicate
 
     def frozen_copy(self):
+        """Return a frozen copy of the model."""
         return Freezable.frozen_copy(self)
 
     @abstractmethod
     def map_parameters(self, *params):
+        """Map free parameters to the base model's parameter space."""
         raise NotImplementedError()
 
     @abstractmethod
     def imap_parameters(self, *base_model_params):
+        """Map base model parameters to the free parameter space (inverse of map_parameters)."""
         raise NotImplementedError()
 
     @property
@@ -817,9 +841,11 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         return len(self.parameters)
 
     def get_parameter(self, name: str) -> xp.ndarray:
+        """Return the value of the named parameter in the free parameter space."""
         return self.parameters[self.base_model.parameter_names.index(name)]
 
     def set_parameter(self, name: str, value: xp.ndarray):
+        """Set the value of the named parameter (given in the free parameter space)."""
         current_parameters = self.parameters
         new_parameters = [
             current_parameters[i] if name != pname else value
@@ -830,6 +856,7 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         self.base_model.set_parameter(name, mapped_parameter)
 
     def set_parameter_bounds(self, name: str, bounds: tuple[float, float]) -> None:
+        """Set the bounds of the named (free) parameter."""
         self._parameter_bounds[name] = bounds
 
     @property
@@ -853,6 +880,7 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         )
 
     def compute(self, lags: xp.ndarray, *params) -> xp.ndarray:
+        """Compute the base model after mapping the parameters."""
         base_model_params = self.map_parameters(*params)
         return self.base_model.compute(lags, *base_model_params)
 
@@ -882,6 +910,7 @@ class LogScaleReparameterizedModel(ReparameterizedModel):
         )
 
     def map_parameters(self, *params):
+        """Map free parameters to base parameters by exponentiating the selected ones."""
         mapped_params = []
         for log, param in zip(self.sel, params):
             param = xp.asarray(param)
@@ -892,6 +921,7 @@ class LogScaleReparameterizedModel(ReparameterizedModel):
         return tuple(mapped_params)
 
     def imap_parameters(self, *params):
+        """Map base parameters to free parameters by taking the logarithm of the selected ones."""
         mapped_params = []
         for log, param in zip(self.sel, params):
             param = xp.asarray(param)
@@ -910,6 +940,7 @@ class LogScaleReparameterizedModel(ReparameterizedModel):
         return self.base_model.free_parameter_names
 
     def freeze_parameter(self, name):
+        """Freeze the named parameter of the base model."""
         self.base_model.freeze_parameter(name)
 
     @property
@@ -936,6 +967,7 @@ class LogScaleReparameterizedModel(ReparameterizedModel):
         )
 
     def frozen_copy(self):
+        """Return a frozen copy of the model."""
         copy = self.copy()
         copy.freeze()
         return copy
@@ -1034,6 +1066,7 @@ class SigmoidReparameterizedModel(ReparameterizedModel, Freezable):
         return self.base_model.free_parameter_names
 
     def freeze_parameter(self, name):
+        """Freeze the named parameter of the base model."""
         self.base_model.freeze_parameter(name)
 
     @property
@@ -1068,6 +1101,7 @@ class SigmoidReparameterizedModel(ReparameterizedModel, Freezable):
         return mapped_bounds
 
     def frozen_copy(self):
+        """Return a frozen copy of the model."""
         copy = self.copy()
         copy.freeze()
         return copy

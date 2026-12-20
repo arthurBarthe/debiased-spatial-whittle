@@ -1,15 +1,3 @@
-"""
-Stochastic Gradient Descent implementation for Debiased Whittle Likelihood.
-
-This module provides:
-1. FrequencyIndexDataset - A PyTorch Dataset class for frequency indices
-2. StochasticDebiasedWhittle - Stochastic version of Debiased Whittle Likelihood
-3. SGDTrainer - Training algorithm using torch.optim.SGD
-
-Note: This implementation uses the existing FFT-based periodogram and expected periodogram
-implementations, but extracts values at specific frequency indices for stochastic optimization.
-"""
-
 import torch
 import numpy as np
 from itertools import product
@@ -17,11 +5,18 @@ from typing import Tuple, List, Optional, Union
 from torch.utils.data import Dataset, DataLoader
 
 from debiased_spatial_whittle.backend import BackendManager
-from debiased_spatial_whittle.models.base import CovarianceModel, ModelInterface, ReparameterizedModel
+from debiased_spatial_whittle.models.base import (
+    CovarianceModel,
+    ModelInterface,
+    ReparameterizedModel,
+)
 from debiased_spatial_whittle.models.univariate import ExponentialModel
 from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.sampling.samples import SampleOnRectangularGrid
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
+from debiased_spatial_whittle.inference.periodogram import (
+    Periodogram,
+    ExpectedPeriodogram,
+)
 
 xp = BackendManager.get_backend()
 fftshift, ifftshift = BackendManager.get_fftshift_methods()
@@ -30,15 +25,22 @@ fftshift, ifftshift = BackendManager.get_fftshift_methods()
 class FrequencyIndexDataset(Dataset):
     """
     A PyTorch Dataset class that returns frequency indices for a grid.
-    
+
     For a grid of shape (n1, n2, ..., nd), this dataset provides all possible
     frequency indices (i1, i2, ..., id) where 0 <= ij < nj for each dimension j.
-    
+
     Parameters
     ----------
     grid_shape : tuple[int, ...]
         Shape of the grid (e.g., (256, 512) for a 2D grid)
-    
+
+    Attributes
+    ----------
+    grid_shape : tuple[int, ...]
+        Shape of the grid.
+    n_points : int
+        Total number of frequency indices (product of the grid shape).
+
     Examples
     --------
     >>> dataset = FrequencyIndexDataset((32, 64))
@@ -51,11 +53,11 @@ class FrequencyIndexDataset(Dataset):
     >>> dataset[64]
     (1, 0)
     """
-    
+
     def __init__(self, grid_shape: tuple[int, ...]):
         self.grid_shape = grid_shape
         self.n_points = np.prod(grid_shape)
-        
+
         # Precompute all indices for efficiency
         self._indices = []
         if len(grid_shape) == 1:
@@ -73,38 +75,39 @@ class FrequencyIndexDataset(Dataset):
         else:
             # Generic implementation for higher dimensions
             from itertools import product
+
             ranges = [range(s) for s in grid_shape]
             for idx in product(*ranges):
                 self._indices.append(idx)
-    
+
     def __len__(self) -> int:
         return self.n_points
-    
+
     def __getitem__(self, idx: int) -> tuple[int, ...]:
         """
         Returns the frequency index at position idx.
-        
+
         Parameters
         ----------
         idx : int
             Index in the dataset
-            
+
         Returns
         -------
         tuple[int, ...]
             Frequency index tuple (i1, i2, ..., id)
         """
         return self._indices[idx]
-    
+
     def get_batch(self, indices: List[int]) -> List[tuple[int, ...]]:
         """
         Get a batch of frequency indices.
-        
+
         Parameters
         ----------
         indices : List[int]
             List of dataset indices
-            
+
         Returns
         -------
         List[tuple[int, ...]]
@@ -116,11 +119,11 @@ class FrequencyIndexDataset(Dataset):
 class StochasticDebiasedWhittle:
     """
     Stochastic version of the Debiased Whittle Likelihood.
-    
+
     This computes the likelihood for a batch of frequency indices by using the existing
     FFT-based periodogram and expected periodogram implementations, but only extracting
     the values at the specified indices for the batch.
-    
+
     Parameters
     ----------
     grid : RectangularGrid
@@ -130,40 +133,34 @@ class StochasticDebiasedWhittle:
     expected_periodogram : ExpectedPeriodogram
         Expected periodogram object
 
-    Attributes
-    ----------
-    grid : RectangularGrid
-        The sampling grid
     """
 
     def __init__(
         self,
         grid: RectangularGrid,
         periodogram: Periodogram,
-        expected_periodogram: ExpectedPeriodogram
+        expected_periodogram: ExpectedPeriodogram,
     ):
         self.grid = grid
         self.periodogram = periodogram
         self.expected_periodogram = expected_periodogram
-        
+
     def compute_periodogram_at_indices(
-        self,
-        sample: SampleOnRectangularGrid,
-        indices: List[tuple[int, ...]]
+        self, sample: SampleOnRectangularGrid, indices: List[tuple[int, ...]]
     ) -> torch.Tensor:
         """
         Compute the periodogram at specific frequency indices.
-        
+
         This uses the existing FFT-based periodogram implementation and extracts
         values at the specified indices.
-        
+
         Parameters
         ----------
         sample : SampleOnRectangularGrid
             The data sample
         indices : List[tuple[int, ...]]
             List of frequency indices
-            
+
         Returns
         -------
         torch.Tensor
@@ -171,37 +168,35 @@ class StochasticDebiasedWhittle:
         """
         # Get the full periodogram using existing FFT-based implementation
         full_periodogram = self.periodogram(sample)
-        
+
         # Convert to torch tensor if needed
         if not isinstance(full_periodogram, torch.Tensor):
             full_periodogram = torch.tensor(full_periodogram, dtype=torch.float64)
-        
+
         # Extract values at the specified indices using vectorized advanced indexing
         idx_array = torch.as_tensor(indices, dtype=torch.long)
         idx_per_dim = torch.unbind(idx_array, dim=1)
         periodogram_values = full_periodogram[idx_per_dim].real
 
         return periodogram_values
-    
+
     def compute_expected_periodogram_at_indices(
-        self,
-        model: CovarianceModel,
-        indices: List[tuple[int, ...]]
+        self, model: CovarianceModel, indices: List[tuple[int, ...]]
     ) -> torch.Tensor:
         """
         Compute the expected periodogram at specific frequency indices.
-        
+
         This uses the existing FFT-based expected periodogram implementation and extracts
         values at the specified indices. Note that this will not support autograd through
         the model parameters since the FFT-based implementation doesn't support it.
-        
+
         Parameters
         ----------
         model : CovarianceModel
             The covariance model
         indices : List[tuple[int, ...]]
             List of frequency indices
-            
+
         Returns
         -------
         torch.Tensor
@@ -209,22 +204,20 @@ class StochasticDebiasedWhittle:
         """
         # Get the full expected periodogram using existing FFT-based implementation
         full_ep = self.expected_periodogram(model)
-        
+
         # Convert to torch tensor if needed
         if not isinstance(full_ep, torch.Tensor):
             full_ep = torch.tensor(full_ep, dtype=torch.float64)
-        
+
         # Extract values at the specified indices using vectorized advanced indexing
         idx_array = torch.as_tensor(indices, dtype=torch.long)
         idx_per_dim = torch.unbind(idx_array, dim=1)
         ep_values = full_ep[idx_per_dim].real
 
         return ep_values
-    
+
     def compute_expected_periodogram_at_indices_autograd(
-        self,
-        model: CovarianceModel,
-        indices: List[tuple[int, ...]]
+        self, model: CovarianceModel, indices: List[tuple[int, ...]]
     ) -> torch.Tensor:
         """
         Compute the expected periodogram at specific frequency indices with autograd.
@@ -264,7 +257,9 @@ class StochasticDebiasedWhittle:
         # mirroring the func pattern in ModelInterface.jacobian (base.py:235).
         param_names = model.free_parameter_names
         all_param_names = model.parameter_names
-        param_values = model.get_parameters(param_names)  # leaf tensors, requires_grad=True
+        param_values = model.get_parameters(
+            param_names
+        )  # leaf tensors, requires_grad=True
 
         # Trailing dim expected by compute (as ModelInterface.__call__ adds)
         lags_expanded = lags.unsqueeze(-1)
@@ -299,9 +294,7 @@ class StochasticDebiasedWhittle:
         return ep_values
 
     def compute_expected_periodogram_at_indices_direct(
-        self,
-        model: CovarianceModel,
-        indices: List[tuple[int, ...]]
+        self, model: CovarianceModel, indices: List[tuple[int, ...]]
     ) -> torch.Tensor:
         """
         Compute the expected periodogram at specific frequency indices directly,
@@ -370,9 +363,7 @@ class StochasticDebiasedWhittle:
             cbar = torch.as_tensor(cbar, dtype=torch.float64)
         result = torch.zeros(n, dtype=torch.complex128, device=cbar.device)
         for indexes in product(*[(0, 1) for _ in range(ndim)]):
-            cbar_slices = tuple(
-                slice(i * s, (i + 1) * s) for i, s in zip(indexes, n)
-            )
+            cbar_slices = tuple(slice(i * s, (i + 1) * s) for i, s in zip(indexes, n))
             res = cbar[cbar_slices]
             padding = tuple((i, 0) for i in indexes)
             result = result + xp.pad(res, padding, mode="constant")
@@ -394,21 +385,21 @@ class StochasticDebiasedWhittle:
 
         ep_values = torch.real(phase @ result_flat)
         return ep_values
-    
+
     def __call__(
         self,
         sample: SampleOnRectangularGrid,
         model: CovarianceModel,
-        indices: List[tuple[int, ...]]
+        indices: List[tuple[int, ...]],
     ) -> torch.Tensor:
         """
         Compute the stochastic Debiased Whittle likelihood for a batch of frequency indices.
-        
+
         The Whittle likelihood for a batch is:
         L(theta) = (1/|B|) * sum_{k in B} [log(f(k; theta)) + I(k) / f(k; theta)]
-        
+
         where B is the batch of frequency indices, I(k) is the periodogram, and f(k; theta) is the expected periodogram.
-        
+
         Parameters
         ----------
         sample : SampleOnRectangularGrid
@@ -417,7 +408,7 @@ class StochasticDebiasedWhittle:
             The covariance model
         indices : List[tuple[int, ...]]
             List of frequency indices for this batch
-            
+
         Returns
         -------
         torch.Tensor
@@ -425,26 +416,26 @@ class StochasticDebiasedWhittle:
         """
         # Compute periodogram at the specified indices (using FFT-based implementation)
         p = self.compute_periodogram_at_indices(sample, indices)
-        
+
         # Compute expected periodogram at the specified indices (direct, autograd-compatible)
         ep = self.compute_expected_periodogram_at_indices_autograd(model, indices)
-        
+
         # Compute the Whittle likelihood
         # L = mean(log(ep) + p / ep)
         # Add small constant for numerical stability and to avoid log(0)
         epsilon = 1e-10
         log_ep = torch.log(ep + epsilon)
         ratio = p / (ep + epsilon)
-        
+
         whittle = torch.mean(log_ep + ratio)
-        
+
         return whittle
 
 
 class SGDTrainer:
     """
     Training algorithm using Stochastic Gradient Descent for Debiased Whittle Likelihood.
-    
+
     Parameters
     ----------
     stochastic_whittle : StochasticDebiasedWhittle
@@ -461,7 +452,18 @@ class SGDTrainer:
         Number of training epochs, default is 100
     momentum : float, optional
         Momentum for SGD, default is 0.9
-    
+    weight_decay : float, optional
+        Weight decay for SGD, default is 0.0
+    nesterov : bool, optional
+        Whether to use Nesterov momentum, default is False
+
+    Attributes
+    ----------
+    dataloader : torch.utils.data.DataLoader
+        DataLoader over the frequency indices, reshuffled each epoch.
+    optimizer : torch.optim.SGD
+        Optimizer used for training, created when fitting.
+
     Examples
     --------
     >>> from debiased_spatial_whittle.grids.base import RectangularGrid
@@ -469,29 +471,29 @@ class SGDTrainer:
     >>> from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
     >>> from debiased_spatial_whittle.inference.sgd_whittle import FrequencyIndexDataset, StochasticDebiasedWhittle, SGDTrainer
     >>> from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
-    >>> 
+    >>>
     >>> # Setup
     >>> grid = RectangularGrid((256, 512))
     >>> true_model = ExponentialModel(rho=torch.tensor(6.0), sigma=torch.tensor(1.0))
     >>> sampler = SamplerOnRectangularGrid(true_model, grid)
     >>> sample = sampler()
-    >>> 
+    >>>
     >>> # Create periodogram objects
     >>> periodogram = Periodogram()
     >>> ep = ExpectedPeriodogram(grid, periodogram)
-    >>> 
+    >>>
     >>> # Create stochastic Whittle
     >>> stochastic_whittle = StochasticDebiasedWhittle(grid, periodogram, ep)
-    >>> 
+    >>>
     >>> # Create dataset
     >>> dataset = FrequencyIndexDataset(grid.n)
-    >>> 
+    >>>
     >>> # Create and run trainer
     >>> model = ExponentialModel(rho=torch.tensor(3.0, requires_grad=True), sigma=torch.tensor(1.0, requires_grad=True))
     >>> trainer = SGDTrainer(stochastic_whittle, model, dataset)
     >>> trainer.fit(sample, n_epochs=10)
     """
-    
+
     def __init__(
         self,
         stochastic_whittle: StochasticDebiasedWhittle,
@@ -502,7 +504,7 @@ class SGDTrainer:
         n_epochs: int = 100,
         momentum: float = 0.9,
         weight_decay: float = 0.0,
-        nesterov: bool = False
+        nesterov: bool = False,
     ):
         self.stochastic_whittle = stochastic_whittle
         self.model = model
@@ -535,8 +537,8 @@ class SGDTrainer:
                 continue
 
             # Extract the parameter name without model prefix (for storage key)
-            if '_' in param_name:
-                param_name_only = param_name.split('_', 1)[1]
+            if "_" in param_name:
+                param_name_only = param_name.split("_", 1)[1]
             else:
                 param_name_only = param_name
 
@@ -549,7 +551,9 @@ class SGDTrainer:
             self._original_params[param_name_only] = orig_value
 
             # Create a new leaf tensor with requires_grad=True
-            new_param = torch.tensor(orig_value, dtype=torch.float64, requires_grad=True)
+            new_param = torch.tensor(
+                orig_value, dtype=torch.float64, requires_grad=True
+            )
             self._leaf_params.append(new_param)
             self._leaf_param_names.append(param_name)
 
@@ -558,11 +562,11 @@ class SGDTrainer:
             # stores exp(leaf) on the base model; for plain models it stores the
             # leaf directly.
             self.model.set_parameter(param_name, new_param)
-        
+
         # Create optimizer
         self.optimizer = None
         self._create_optimizer()
-    
+
     def _create_optimizer(self):
         """Create the SGD optimizer with all trainable parameters."""
         # Use the leaf tensors stored in __init__ (not get_parameter, which
@@ -575,11 +579,11 @@ class SGDTrainer:
                 lr=self.learning_rate,
                 momentum=self.momentum,
                 weight_decay=self.weight_decay,
-                nesterov=self.nesterov
+                nesterov=self.nesterov,
             )
         else:
             raise ValueError("No trainable leaf parameters found in the model")
-    
+
     def _refresh_parameters(self):
         """Re-set the leaf tensors on the model.
 
@@ -596,7 +600,7 @@ class SGDTrainer:
         self,
         sample: SampleOnRectangularGrid,
         n_epochs: int = None,
-        verbose: bool = True
+        verbose: bool = True,
     ) -> dict:
         """
         Fit the model to the sample using SGD.
@@ -621,7 +625,7 @@ class SGDTrainer:
         if n_epochs is None:
             n_epochs = self.n_epochs
 
-        history = {'loss': []}
+        history = {"loss": []}
 
         for epoch in range(n_epochs):
             epoch_losses = []
@@ -647,7 +651,7 @@ class SGDTrainer:
                 self.optimizer.step()
 
                 loss_value = loss.item()
-                history['loss'].append(loss_value)
+                history["loss"].append(loss_value)
                 epoch_losses.append(loss_value)
 
             if verbose and (epoch % 10 == 0 or epoch == n_epochs - 1):
@@ -660,7 +664,7 @@ class SGDTrainer:
                         print(f"  {param_name}: {param_value.item():.6f}")
 
         return history
-    
+
     def get_parameter_values(self) -> dict:
         """
         Get the current values of all parameters in the model's native
@@ -675,7 +679,10 @@ class SGDTrainer:
         """
         if self._is_reparameterized:
             self._refresh_parameters()
-        return {name: self.model.get_parameter(name) for name in self.model.free_parameter_names}
+        return {
+            name: self.model.get_parameter(name)
+            for name in self.model.free_parameter_names
+        }
 
     def get_actual_parameter_values(self) -> dict:
         """
@@ -691,7 +698,9 @@ class SGDTrainer:
         if self._is_reparameterized:
             self._refresh_parameters()
             base = self.model.base_model
-            return {name: base.get_parameter(name) for name in base.free_parameter_names}
+            return {
+                name: base.get_parameter(name) for name in base.free_parameter_names
+            }
         return self.get_parameter_values()
 
 
@@ -722,6 +731,9 @@ class SampledPeriodogramsDataset(Dataset):
     Attributes
     ----------
     grid : RectangularGrid
+        The common grid on which all samples live.
+    grid_shape : tuple[int, ...]
+        Shape of the grid.
     periodograms : list[torch.Tensor]
         Pre-computed periodograms, one per sample.
     param_values : torch.Tensor
@@ -757,9 +769,7 @@ class SampledPeriodogramsDataset(Dataset):
             self.periodograms.append(p.real)
 
         # Stack parameter values into a single tensor (K, a)
-        self.param_values = torch.as_tensor(
-            param_values, dtype=torch.float64
-        )
+        self.param_values = torch.as_tensor(param_values, dtype=torch.float64)
 
     def __len__(self) -> int:
         return self.n_freq * len(self.periodograms)
@@ -781,8 +791,8 @@ class SampledPeriodogramsDataset(Dataset):
             ``param_values`` is a ``torch.Tensor`` of shape ``(a,)``, and
             ``periodogram_value`` is a scalar ``torch.Tensor``.
         """
-        k = idx // self.n_freq          # which sample
-        f = idx % self.n_freq           # which frequency
+        k = idx // self.n_freq  # which sample
+        f = idx % self.n_freq  # which frequency
 
         # Convert flat frequency index to multi-index
         freq_index = np.unravel_index(f, self.grid_shape)

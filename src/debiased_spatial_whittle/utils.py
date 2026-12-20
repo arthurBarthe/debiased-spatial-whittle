@@ -1,3 +1,5 @@
+"""Additional utility functions, such as 3D visualization of samples."""
+
 import numpy as np
 from matplotlib import pyplot as plt
 import matplotlib.animation as animation

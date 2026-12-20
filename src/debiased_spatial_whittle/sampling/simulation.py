@@ -194,6 +194,17 @@ class SamplerOnRectangularGrid(Freezable):
 class MultivariateSamplerOnRectangularGrid:
     """
     Implements circulant embedding for multivariate random fields, as proposed by Chan & Wood (1999).
+
+    Attributes
+    ----------
+    p: int
+        Number of variates of the model.
+    sampling_grid: RectangularGrid
+        Grid on which the field is sampled.
+    tol: float
+        Tolerance used in the circulant embedding.
+    spatial_axes: tuple
+        Spatial axes of the sampling grid.
     """
 
     def __init__(
@@ -208,6 +219,8 @@ class MultivariateSamplerOnRectangularGrid:
             Sampling grid
         p
             Number of variates of the model
+        tol
+            Tolerance used in the circulant embedding
         """
         self.model = model
         self.grid = grid
@@ -235,10 +248,13 @@ class MultivariateSamplerOnRectangularGrid:
 
     @property
     def spatial_axes(self):
+        """Spatial axes of the sampling grid."""
         return tuple(range(self.grid.ndim))
 
     @lru_cache
     def compute_spectral_decomposition(self):
+        """Compute the eigenvalue decomposition of the spectral density of
+        the sampling grid, used for circulant embedding sampling."""
         # cov shape (2 * n1 - 1, 2 * n2 - 1, p, p)
         cov = self.sampling_grid.autocov(self.model)
         f = prod_list(self.sampling_grid.n) * ifftn(cov, axes=self.spatial_axes)

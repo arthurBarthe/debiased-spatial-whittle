@@ -15,6 +15,13 @@ from typing import List
 class Periodogram(Freezable):
     """
     This class defines a periodogram for a multivariate random field.
+
+    Attributes
+    ----------
+    fold: bool
+        Whether to fold the periodogram.
+    taper: Taper
+        Tapering function applied to the observations.
     """
 
     def __init__(self, taper: Taper = None):
@@ -25,6 +32,7 @@ class Periodogram(Freezable):
 
     @property
     def taper(self) -> Taper:
+        """Tapering function applied to the observations."""
         return self._taper
 
     @taper.setter
@@ -33,7 +41,9 @@ class Periodogram(Freezable):
         self._taper = value
 
     @lru_cache_frozen
-    def __call__(self, sample: SampleOnRectangularGrid, return_fft: bool = False) -> xp.ndarray:
+    def __call__(
+        self, sample: SampleOnRectangularGrid, return_fft: bool = False
+    ) -> xp.ndarray:
         """
         Compute the multivariate periodogram. The data z is expected to be a list
         of p arrays with the same shape, where p is the number of variates.
@@ -54,9 +64,9 @@ class Periodogram(Freezable):
         n_spatial_dims = sample.grid.ndim
         z = sample.values
         j_vec = (
-                1
-                / xp.sqrt(xp.array(sample.grid.n_points))
-                * fftn(z, None, list(range(n_spatial_dims)))
+            1
+            / xp.sqrt(xp.array(sample.grid.n_points))
+            * fftn(z, None, list(range(n_spatial_dims)))
         )
         j_vec = xp.expand_dims(j_vec, -1)
         if return_fft:

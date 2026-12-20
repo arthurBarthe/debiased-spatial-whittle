@@ -369,6 +369,8 @@ class RectangularGrid(Freezable):
         return cov1 * cov2
 
     def separate(self, dims):
+        """Return a new grid with the extent of this grid in the given
+        dimensions and unit extent in the other dimensions."""
         shape = xp.ones(self.ndim, dtype=xp.int64)
         for d in dims:
             shape[d] = self.n[d]

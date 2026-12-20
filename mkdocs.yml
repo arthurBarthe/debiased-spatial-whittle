@@ -35,6 +35,9 @@ plugins:
           members_order: source
           separate_signature: false
           show_source: false
+          filters:
+            - "!^_[a-zA-Z]"
+            - "!^__(len|enter|exit)__"
 
 markdown_extensions:
   - pymdownx.arithmatex:

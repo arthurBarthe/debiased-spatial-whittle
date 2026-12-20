@@ -9,6 +9,13 @@ class Sample(Freezable):
     """
     General class for the definition of a sampled random field. Allows to store computed quantities such as
     periodograms etc.
+
+    Attributes
+    ----------
+    grid: RectangularGrid
+        Sampling grid of the random field.
+    values: ndarray
+        Values of the sampled random field on the grid.
     """
 
     def __init__(self, grid: RectangularGrid, values: xp.ndarray):

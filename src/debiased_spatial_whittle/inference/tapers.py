@@ -19,6 +19,7 @@ class Taper(Freezable):
 
     @property
     def taper_func(self):
+        """Callable mapping a grid shape to taper weights."""
         return self._taper_func
 
     @taper_func.setter
@@ -28,6 +29,7 @@ class Taper(Freezable):
 
     @lru_cache_frozen
     def __call__(self, shape: tuple[int]):
+        """Compute the taper weights for the given grid shape."""
         return self.taper_func(shape)
 
 

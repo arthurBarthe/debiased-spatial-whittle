@@ -1,3 +1,6 @@
+"""Covariance model for dual remote sensing data (two variates observed on
+two distinct grids)."""
+
 from debiased_spatial_whittle.models.base import CovarianceModel, ModelParameter
 from debiased_spatial_whittle.backend import BackendManager
 
@@ -81,10 +84,14 @@ class DualRemoteSensing(CovarianceModel):
         return xp.stack((column1, column2), -1)
 
     def compute11(self, lags: xp.ndarray) -> xp.ndarray:
+        """Covariance of the first sensor measurements (latent field plus
+        sensor 1 noise)."""
         acv_latent = self.base_model(lags)
         return acv_latent + self.sigma1 * xp.all(lags == 0, 0)
 
     def compute22(self, lags: xp.ndarray) -> xp.ndarray:
+        """Covariance of the second sensor measurements (latent field plus
+        sensor 2 noise)."""
         acv_latent = self.base_model(lags)
         return acv_latent + self.sigma2 * xp.all(lags == 0, 0)
 
