@@ -33,6 +33,7 @@ from debiased_spatial_whittle.inference.diagnostics import (
     generate_goodness_of_fit_plots,
 )
 from IPython.display import HTML, display
+from debiased_spatial_whittle.sampling.samples import SampleOnRectangularGrid
 
 
 # ##Model specification
@@ -107,7 +108,7 @@ estimate
 
 # Assess the goodness of fit of the estimated model on the partial sample
 
-gof = GoodnessOfFit(estimate, grid_france, z_obs)
+gof = GoodnessOfFit(estimate, grid_france, SampleOnRectangularGrid(grid_france, z_obs))
 fig = generate_goodness_of_fit_plots(gof)
 
 # Display the diagnostic plots
