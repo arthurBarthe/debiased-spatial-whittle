@@ -12,3 +12,15 @@ While the data need to sit on a grid, missing observations are permitted.
 The package can be run with Cupy as a backend to benefit from GPU
 implementations of the Fast Fourier Transform for additional perfomance
 gains (order x100 versus CPU).
+
+## API reference
+
+The most commonly used tools of the package are available from a single
+entry point:
+
+### ::: debiased_spatial_whittle.api
+
+Additional utility functions, such as 3D visualization of samples, are
+available in:
+
+### ::: debiased_spatial_whittle.utils

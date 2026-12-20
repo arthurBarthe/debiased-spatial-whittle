@@ -28,3 +28,9 @@ shape (n1, ..., nk, 2, 2).
 ### ::: debiased_spatial_whittle.models.bivariate
 
 ### ::: debiased_spatial_whittle.models.spectral
+
+### ::: debiased_spatial_whittle.models.dual_remote_sensing
+
+### ::: debiased_spatial_whittle.models.tapered
+
+### ::: debiased_spatial_whittle.models.tapers

@@ -102,3 +102,50 @@ model fits a sampled random field.
     options:
         show_root_heading: false
         show_root_toc_entry: false
+
+## ::: debiased_spatial_whittle.inference.tapers
+    options:
+      members: false
+
+This module provides taper functions applied to the observations before
+the computation of the periodogram.
+
+::: debiased_spatial_whittle.inference.tapers
+    options:
+        show_root_heading: false
+        show_root_toc_entry: false
+
+## ::: debiased_spatial_whittle.inference.sgd_whittle
+    options:
+      members: false
+
+This module provides a stochastic gradient descent (SGD) implementation
+of the Debiased Whittle likelihood, for scaling to very large grids.
+
+::: debiased_spatial_whittle.inference.sgd_whittle
+    options:
+        show_root_heading: false
+        show_root_toc_entry: false
+
+## ::: debiased_spatial_whittle.inference.confidence
+    options:
+      members: false
+
+This module provides tools to compute the covariance of the parameter
+estimates and derive confidence intervals.
+
+::: debiased_spatial_whittle.inference.confidence
+    options:
+        show_root_heading: false
+        show_root_toc_entry: false
+
+## ::: debiased_spatial_whittle.inference.hypothesis_tests
+    options:
+      members: false
+
+This module provides hypothesis tests to compare covariance models.
+
+::: debiased_spatial_whittle.inference.hypothesis_tests
+    options:
+        show_root_heading: false
+        show_root_toc_entry: false

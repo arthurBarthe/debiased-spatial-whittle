@@ -25,3 +25,5 @@ a = xp.to_cpu(a)
 ```
 
 If the backend is set to numpy, to_cpu will do nothing.
+
+### ::: debiased_spatial_whittle.backend
