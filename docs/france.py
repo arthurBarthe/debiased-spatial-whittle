@@ -23,12 +23,13 @@ from debiased_spatial_whittle.api import (
 from debiased_spatial_whittle.grids.old import ImgGrid
 from debiased_spatial_whittle.sampling.samples import FourierValues
 
-# Import the goodness-of-fit tools
+# Import the goodness-of-fit tools and HTML display helpers
 
 from debiased_spatial_whittle.inference.diagnostics import (
     GoodnessOfFit,
     generate_goodness_of_fit_plots,
 )
+from IPython.display import HTML, display
 
 
 # ##Model specification
@@ -83,4 +84,7 @@ estimate
 
 gof = GoodnessOfFit(estimate, grid_france, z)
 fig = generate_goodness_of_fit_plots(gof)
-fig.show()
+
+# Display the diagnostic plots
+
+display(HTML(fig.to_html(full_html=False, include_plotlyjs="cdn")))

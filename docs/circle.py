@@ -20,12 +20,13 @@ from debiased_spatial_whittle.api import (
     SquaredExponentialModel,
 )
 
-# Import the goodness-of-fit tools
+# Import the goodness-of-fit tools and HTML display helpers
 
 from debiased_spatial_whittle.inference.diagnostics import (
     GoodnessOfFit,
     generate_goodness_of_fit_plots,
 )
+from IPython.display import HTML, display
 
 # ##Model Specification
 
@@ -78,7 +79,5 @@ gof = GoodnessOfFit(estimate, grid_circle, sample)
 fig = generate_goodness_of_fit_plots(gof)
 
 # Display the diagnostic plots
-
-from IPython.display import HTML, display
 
 display(HTML(fig.to_html(full_html=False, include_plotlyjs="cdn")))
