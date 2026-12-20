@@ -55,4 +55,4 @@ least_squares(data, model)
 
 estimator = Estimator(debiased_whittle)
 
-estimator(model, data, opt_callback=lambda *args, **kwargs: print(*args, **kwargs))
+estimator(model, data)

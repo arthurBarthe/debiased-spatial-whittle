@@ -24,6 +24,7 @@ import matplotlib.pyplot as plt
 import torch
 
 # ##Model Specification
+
 model = NuggetModel(ExponentialModel(rho=10.0, sigma=0.9), nugget=0.1)
 
 # ##Grid specification
@@ -62,6 +63,7 @@ plt.imshow(z, origin="lower", cmap="Spectral")
 plt.show()
 
 # ##obtain the predicted covariance matrix of parameter estimates
+
 jmat = debiased_whittle.jmatrix_sample(model, n_sims=100)
 v = debiased_whittle.variance_of_estimates(model, jmat=jmat)
 print(v)

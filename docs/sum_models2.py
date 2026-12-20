@@ -73,7 +73,7 @@ least_squares(data, model)
 
 estimator = Estimator(debiased_whittle)
 
-estimator(model, data, opt_callback=lambda *args, **kwargs: print(*args, **kwargs))
+estimator(model, data)
 print(model.base_model)
 
 fig = corner_plot_variance_of_estimates(

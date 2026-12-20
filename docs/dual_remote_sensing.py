@@ -24,6 +24,7 @@ from debiased_spatial_whittle.api import (
 grid = RectangularGrid((64, 64), nvars=2)
 latent_model = SquaredExponentialModel(rho=5.0)
 model = DualRemoteSensing(latent_model, sigma1=0.1, sigma2=0.2)
+model
 
 # ##Sample a realization
 
@@ -39,22 +40,23 @@ plt.show()
 
 # ##Parameter inference
 
-latent_model = SquaredExponentialModel(rho=1.0)
-model = DualRemoteSensing(latent_model, sigma1=0.01, sigma2=0.01)
-model.set_parameter_bounds("sigma1", (0.001, 1.0))
-model.set_parameter_bounds("sigma2", (0.001, 1.0))
+latent_model_est = SquaredExponentialModel(rho=1.0)
+model_est = DualRemoteSensing(latent_model_est, sigma1=0.01, sigma2=0.01)
+model_est.set_parameter_bounds("sigma1", (0.001, 1.0))
+model_est.set_parameter_bounds("sigma2", (0.001, 1.0))
 
 periodogram = MultivariatePeriodogram()
 dbw = MultivariateDebiasedWhittle(periodogram, ExpectedPeriodogram(grid, periodogram))
 estimator = Estimator(dbw)
-estimator(model, s, opt_callback=lambda *args, **kwargs: print(*args, **kwargs))
+estimator(model_est, s)
+model_est
 
 # ##Mapping
 
 import numpy as np
 
 xs = np.stack(np.mgrid[:64, :64], -1).reshape(-1, 2)
-ys = model.predict(
+ys = model_est.predict(
     (xs, xs), (s.values[..., 0].reshape((-1, 1)), s.values[..., 1].reshape((-1, 1))), xs
 )
 ys = ys.reshape((64, 64))

@@ -6,7 +6,6 @@
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
-xp = BackendManager.get_backend()
 
 from debiased_spatial_whittle.api import (
     DebiasedWhittle,
@@ -26,8 +25,7 @@ from debiased_spatial_whittle.sampling.samples import FourierValues
 # ##Model specification
 
 model = Matern32Model(rho=15)
-lags = xp.zeros((2,))
-model(lags)
+model
 
 # ##Grid specification
 
@@ -55,7 +53,5 @@ estimator = Estimator(debiased_whittle)
 model_est = Matern32Model()
 model_est.set_parameter_bounds("Matern32Model_rho", (1.0, 100.0))
 model_est.set_parameter_bounds("Matern32Model_sigma", (0.1, 10.0))
-# model_est.set_parameter_bounds("SpectralMatern_nu", (.1, 10.))
-estimate = estimator(model_est, z, opt_callback=lambda *args, **kwargs: print(*args))
-
-print(estimate)
+estimate = estimator(model_est, z)
+estimate

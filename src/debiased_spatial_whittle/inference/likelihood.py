@@ -1,8 +1,17 @@
 from typing import Callable, Union
 from scipy.optimize import minimize, fmin_l_bfgs_b
-from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
-from debiased_spatial_whittle.sampling.simulation import MultivariateSamplerOnRectangularGrid
-from debiased_spatial_whittle.models.base import CovarianceModel, ModelParameter, ModelInterface
+from debiased_spatial_whittle.inference.periodogram import (
+    Periodogram,
+    ExpectedPeriodogram,
+)
+from debiased_spatial_whittle.sampling.simulation import (
+    MultivariateSamplerOnRectangularGrid,
+)
+from debiased_spatial_whittle.models.base import (
+    CovarianceModel,
+    ModelParameter,
+    ModelInterface,
+)
 from debiased_spatial_whittle.inference.multivariate_periodogram import (
     Periodogram as MultPeriodogram,
 )
@@ -17,6 +26,7 @@ slogdet = BackendManager.get_slogdet()
 inv = BackendManager.get_inv()
 fftn = xp.fft.fftn
 zeros = BackendManager.get_zeros()
+
 
 def prod_list(l):
     if len(l) == 0:
@@ -40,7 +50,7 @@ def whittle_prime(per, e_per, e_per_prime, freq_mask):
             out.append(whittle_prime(per, e_per, e_per_prime[..., i]))
         return xp.stack(out, axis=-1)
     e_per_prime = xp.reshape(e_per_prime, per.shape)
-    return 1 / n * xp.sum((e_per - per) * e_per_prime / e_per ** 2)
+    return 1 / n * xp.sum((e_per - per) * e_per_prime / e_per**2)
 
 
 class MultivariateDebiasedWhittle:
@@ -66,13 +76,13 @@ class MultivariateDebiasedWhittle:
 
     def __call__(
         self,
-        sample : SampleOnRectangularGrid,
+        sample: SampleOnRectangularGrid,
         model: CovarianceModel,
         params_for_gradient: list[ModelParameter] = None,
     ):
         r"""
         Computes the Debiased Whittle likelihood for multivariate data.
-        
+
         The Whittle likelihood is given by
 
         $$
@@ -80,12 +90,12 @@ class MultivariateDebiasedWhittle:
         $$
 
         where
-        
+
         - $\theta$ are the model parameters
         - $f(k; \theta)$ is the expected periodogram (spectral density) at frequency k
         - $I(k)$ is the observed periodogram at frequency k
         - $D$ is the set of frequencies
-        
+
         Parameters
         ----------
         z : xp.ndarray
@@ -94,7 +104,7 @@ class MultivariateDebiasedWhittle:
             Covariance model to evaluate
         params_for_gradient : list[ModelParameter], optional
             Parameters with respect to which to compute gradients
-            
+
         Returns
         -------
         xp.ndarray
@@ -121,10 +131,15 @@ class MultivariateDebiasedWhittle:
             whittle = whittle.item()
         return whittle
 
-    def gradient(self, sample: SampleOnRectangularGrid, model: ModelInterface, param_names: tuple[str] = None):
+    def gradient(
+        self,
+        sample: SampleOnRectangularGrid,
+        model: ModelInterface,
+        param_names: tuple[str] = None,
+    ):
         r"""
         Compute the gradient of the Whittle likelihood with respect to model parameters.
-        
+
         The gradient of the Whittle likelihood with respect to a parameter $\theta_j$ is
 
         $$
@@ -132,11 +147,11 @@ class MultivariateDebiasedWhittle:
         $$
 
         where
-        
+
         - $f(k; \theta)$ is the expected periodogram
         - $I(k)$ is the observed periodogram
         - $\frac{\partial f(k; \theta)}{\partial \theta_j}$ is the Jacobian of the expected periodogram
-        
+
         Parameters
         ----------
         sample : SampleOnRectangularGrid
@@ -145,7 +160,7 @@ class MultivariateDebiasedWhittle:
             Covariance model
         param_names : tuple[str], optional
             Names of parameters with respect to which the gradient is computed
-            
+
         Returns
         -------
         dict
@@ -225,7 +240,9 @@ class MultivariateDebiasedWhittle:
         if param_names is None:
             param_names = model.free_parameter_names
         if sampler is None:
-            sampler = MultivariateSamplerOnRectangularGrid(model, self.expected_periodogram.grid, p=2)
+            sampler = MultivariateSamplerOnRectangularGrid(
+                model, self.expected_periodogram.grid, p=2
+            )
         sampler.n_sims = block_size
         gradients = []
         for i_sample in range(n_sims):
@@ -428,7 +445,12 @@ class DebiasedWhittle:
         whittle = self.whittle(p, ep)
         return whittle if whittle.shape else whittle.item()
 
-    def gradient(self, sample: SampleOnRectangularGrid, model: ModelInterface, param_names: tuple[str] = None):
+    def gradient(
+        self,
+        sample: SampleOnRectangularGrid,
+        model: ModelInterface,
+        param_names: tuple[str] = None,
+    ):
         """
         Compute the gradient of Debiased Whittle with respect to model parameters.
         """
@@ -505,7 +527,7 @@ class DebiasedWhittle:
             for i2 in range(n_params):
                 d_ep1 = d_ep[param_names[i1]]
                 d_ep2 = d_ep[param_names[i2]]
-                h[i1, i2] = xp.sum(d_ep1 * d_ep2 / ep ** 2)
+                h[i1, i2] = xp.sum(d_ep1 * d_ep2 / ep**2)
         return h / self.expected_periodogram.grid.n_points
 
     def jmatrix(
@@ -547,7 +569,6 @@ class DebiasedWhittle:
                 )
                 # s2 = covariance_fft.exact_summation2(model, self.expected_periodogram, d_epi/ ep**2, d_epj / ep**2)
                 s2 = s1
-                print(f"{s1=}, {s2=}")
                 jmat[i, j] = 1 / (n1 * n2) ** 2 * (s1 + s2)
         return jmat
 
@@ -557,7 +578,7 @@ class DebiasedWhittle:
         param_names: tuple[str] = None,
         n_sims: int = 1000,
         block_size: int = 100,
-        sampler = None
+        sampler=None,
     ) -> xp.ndarray:
         """
         Computes the sample covariance matrix of the gradient of the debiased Whittle likelihood from
@@ -601,7 +622,9 @@ class DebiasedWhittle:
         if param_names is None:
             param_names = model.free_parameter_names
         if sampler is None:
-            sampler = SamplerOnRectangularGrid(frozen_model, self.expected_periodogram.grid)
+            sampler = SamplerOnRectangularGrid(
+                frozen_model, self.expected_periodogram.grid
+            )
         sampler.n_sims = block_size
         gradients = []
         for i_sample in range(n_sims):

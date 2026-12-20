@@ -1,6 +1,7 @@
 # We simulate from a 3d exponential covariance model and estimate its parameters from the simulation
 
 # ##Imports
+
 import matplotlib.pyplot as plt
 from IPython.display import HTML
 from debiased_spatial_whittle.api import (
@@ -22,6 +23,7 @@ grid = RectangularGrid(n)
 
 model = SquaredExponentialModel(rho=8.0, sigma=0.8)
 model = NuggetModel(model, nugget=0.0001)
+model
 
 # ##Sample generation
 
@@ -34,20 +36,14 @@ HTML(anim.to_jshtml())
 
 # ##Inference
 
-p = Periodogram()
-ep = ExpectedPeriodogram(grid, p)
-d = DebiasedWhittle(p, ep)
-e = Estimator(d, use_gradients=False)
+periodogram = Periodogram()
+expected_periodogram = ExpectedPeriodogram(grid, periodogram)
+debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
+estimator = Estimator(debiased_whittle, use_gradients=False)
 
-model = SquaredExponentialModel(rho=2.0, sigma=1)
-model = NuggetModel(model, nugget=0.0001)
-model.fix_parameter("nugget")
+model_est = SquaredExponentialModel(rho=2.0, sigma=1)
+model_est = NuggetModel(model_est, nugget=0.0001)
+model_est.fix_parameter("nugget")
 
-
-def opt_callback(*args, **kargs):
-    print(*args)
-    print(**kargs)
-
-
-print("start estimation")
-e(model, z, opt_callback=opt_callback)
+estimator(model_est, z)
+model_est

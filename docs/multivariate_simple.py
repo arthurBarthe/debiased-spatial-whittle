@@ -70,10 +70,10 @@ plt.show()
 
 # ##Inference
 
-e = Estimator(db)
-m = Matern32Model(rho=1, sigma=1, name="matern32")
-m.set_parameter_bounds("matern32_rho", (0.1, 100))
-m.set_parameter_bounds("matern32_sigma", (0.1, 10))
-bvm = BivariateUniformCorrelation(m, r=0.0, f=1.0)
-e(bvm, data)
-print(bvm)
+estimator = Estimator(db)
+m_est = Matern32Model(rho=1, sigma=1, name="matern32")
+m_est.set_parameter_bounds("matern32_rho", (0.1, 100))
+m_est.set_parameter_bounds("matern32_sigma", (0.1, 10))
+bvm_est = BivariateUniformCorrelation(m_est, r=0.0, f=1.0)
+estimator(bvm_est, data)
+bvm_est

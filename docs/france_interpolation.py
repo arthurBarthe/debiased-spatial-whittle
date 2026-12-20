@@ -25,6 +25,7 @@ from debiased_spatial_whittle.grids.old import ImgGrid
 # ##Model specification
 
 model = SquaredExponentialModel(rho=7, sigma=0.9)
+model
 
 # ##Grid specification
 
@@ -43,6 +44,8 @@ plt.show()
 
 
 # ## Observed sample
+
+
 def add_missing_circle(mask, centre, radius):
     m, n = mask.shape
     xs, ys = np.mgrid[:m, :n]
@@ -70,7 +73,7 @@ model_est = SquaredExponentialModel()
 model_est.sigma = 0.9
 model_est.fix_parameter("sigma")
 estimate = estimator(model_est, z_obs)
-print(estimate.rho)
+estimate
 
 
 # ## Interpolation

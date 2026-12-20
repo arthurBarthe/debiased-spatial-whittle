@@ -60,5 +60,4 @@ least_square(data, model_est_)
 
 estimator = Estimator(debiased_whittle)
 estimator(model_est_, data)
-print(model)
-print(model_est_)
+model_est_

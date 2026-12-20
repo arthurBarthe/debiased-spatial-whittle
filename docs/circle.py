@@ -18,11 +18,10 @@ from debiased_spatial_whittle.api import (
     SquaredExponentialModel,
 )
 
-import matplotlib.pyplot as plt
-
 # ##Model Specification
 
 model = SquaredExponentialModel(rho=10, sigma=0.9)
+model
 
 # ##Grid specification
 
@@ -38,6 +37,7 @@ grid_circle = RectangularGrid(shape, mask=circle)
 
 sampler = SamplerOnRectangularGrid(model, grid_circle)
 sample = sampler()
+sample.show()
 
 # ##Inference
 
@@ -49,7 +49,4 @@ estimator = Estimator(debiased_whittle, use_gradients=False)
 model_est = SquaredExponentialModel(sigma=0.9)
 model_est.fix_parameter("sigma")
 estimate = estimator(model_est, sample)
-print("Estimated range parameter:", model_est.rho)
-
-plt.imshow(sample, origin="lower", cmap="Spectral")
-plt.show()
+estimate

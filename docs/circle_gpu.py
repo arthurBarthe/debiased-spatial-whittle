@@ -2,6 +2,7 @@
 # a circular region
 
 # ##Backend selection
+
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("cupy")
@@ -54,7 +55,5 @@ estimator = Estimator(debiased_whittle, use_gradients=False)
 
 model_est = SquaredExponentialModel(sigma=0.9)
 model_est.fix_parameter("sigma")
-estimate = estimator(
-    model_est, sample, opt_callback=lambda *args, **kwargs: print(*args)
-)
+estimate = estimator(model_est, sample)
 print(estimate)
