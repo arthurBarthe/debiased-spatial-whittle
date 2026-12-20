@@ -14,6 +14,7 @@ from debiased_spatial_whittle.api import (
     DebiasedWhittle,
     Estimator,
     ExpectedPeriodogram,
+    NuggetModel,
     Periodogram,
     RectangularGrid,
     SamplerOnRectangularGrid,
@@ -30,9 +31,9 @@ from IPython.display import HTML, display
 
 # ##Model Specification
 
-# Define the true covariance model and display its parameters
+# Define the true covariance model with a small nugget and display its parameters
 
-model = SquaredExponentialModel(rho=10, sigma=0.9)
+model = NuggetModel(SquaredExponentialModel(rho=10, sigma=0.9), nugget=0.01)
 model
 
 # ##Grid specification
@@ -64,10 +65,12 @@ expected_periodogram = ExpectedPeriodogram(grid_circle, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle, use_gradients=False)
 
-# Estimate the range parameter from the sample and display the fitted model
+# Estimate the range and nugget parameters from the sample and display the fitted model
 
-model_est = SquaredExponentialModel(sigma=0.9)
-model_est.fix_parameter("sigma")
+base_est = SquaredExponentialModel(sigma=0.9)
+base_est.fix_parameter("sigma")
+model_est = NuggetModel(base_est, nugget=0.01)
+model_est.set_parameter_bounds("nugget", (1e-3, 1e-1))
 estimate = estimator(model_est, sample)
 estimate
 
