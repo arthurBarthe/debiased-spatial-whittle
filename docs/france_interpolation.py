@@ -1,12 +1,18 @@
 # In this notebook we demonstrate how we can estimate the parameters of a covariance model
 # and use the fitted model for interpolation on made-up data.
-import numpy as np
 
 # ##Imports
+
+# Import numpy, matplotlib and the backend manager, and select the numpy backend
+
+import numpy as np
+import matplotlib.pyplot as plt
 
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
+
+# Import the tools of the package used in this example
 
 from debiased_spatial_whittle.api import (
     DebiasedWhittle,
@@ -18,16 +24,19 @@ from debiased_spatial_whittle.api import (
     SamplerOnRectangularGrid,
     SquaredExponentialModel,
 )
-import matplotlib.pyplot as plt
 from debiased_spatial_whittle.grids.old import ImgGrid
 
 
 # ##Model specification
 
+# Define the true covariance model and display its parameters
+
 model = SquaredExponentialModel(rho=7, sigma=0.9)
 model
 
 # ##Grid specification
+
+# Define the sampling grid with the mask of France and create a sampler
 
 shape = (128, 128)
 mask_france = ImgGrid(shape).get_new().astype(bool)
@@ -36,14 +45,15 @@ sampler = SamplerOnRectangularGrid(model, grid_france)
 
 # ##Sample generation
 
+# Simulate the full sample and display it
+
 sample = sampler()
-plt.figure()
-plt.imshow(sample, origin="lower", cmap="RdBu")
-plt.title("full sample")
-plt.show()
+sample.show()
 
 
-# ## Observed sample
+# ##Observed sample
+
+# Define a function that removes a circular region from a mask
 
 
 def add_missing_circle(mask, centre, radius):
@@ -54,7 +64,12 @@ def add_missing_circle(mask, centre, radius):
     return xs[sel], ys[sel], sel
 
 
+# Remove a circular region from the mask to simulate missing observations
+
 xs_pred, ys_pred, sel_pred = add_missing_circle(mask_france, (64, 64), 15)
+
+
+# Display the partial sample
 
 z_obs = sample * mask_france
 plt.figure()
@@ -64,10 +79,15 @@ plt.show()
 
 # ##Inference
 
+# Set up the debiased Whittle likelihood and the estimator
+
 periodogram = Periodogram()
 expected_periodogram = ExpectedPeriodogram(grid_france, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle)
+
+
+# Estimate the parameters from the partial sample and display the fitted model
 
 model_est = SquaredExponentialModel()
 model_est.sigma = 0.9
@@ -76,16 +96,27 @@ estimate = estimator(model_est, z_obs)
 estimate
 
 
-# ## Interpolation
+# ##Interpolation
 
-# we add a small nugget to the model for computational stability
+# Add a small nugget to the fitted model for computational stability
+
 model_est = NuggetModel(model_est, nugget=0.001)
+
+
+# Prepare the observed and prediction coordinates
 
 xs, ys = np.mgrid[: shape[0], : shape[1]]
 xs_obs, ys_obs = xs[mask_france], ys[mask_france]
 x_obs = np.stack((xs_obs, ys_obs), -1)
 x_pred = np.stack((xs_pred, ys_pred), -1)
+
+
+# Predict the field in the missing region
+
 y_pred = model_est.predict(x_obs, z_obs[mask_france].reshape(-1, 1), x_pred)
+
+
+# Fill in the missing region and display the mapped sample
 
 z_obs[sel_pred] = y_pred.flatten()
 plt.figure()

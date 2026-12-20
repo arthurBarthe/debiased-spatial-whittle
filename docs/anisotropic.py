@@ -1,8 +1,16 @@
+# In this example, we estimate the parameters of an anisotropic covariance model from a simulated sample
+
+# ##Imports
+
+# Import the backend manager and select the numpy backend
+
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
 
 xp = BackendManager.get_backend()
+
+# Import the tools of the package used in this example
 
 from debiased_spatial_whittle.api import (
     AnisotropicModel,
@@ -17,10 +25,10 @@ from debiased_spatial_whittle.api import (
     SquaredExponentialModel,
 )
 
-import matplotlib.pyplot as plt
-
 
 # ##Set up grid and model
+
+# Define the grid and the true anisotropic covariance model, and display its parameters
 
 grid = RectangularGrid((256, 256))
 model = SquaredExponentialModel(rho=12.0)
@@ -30,17 +38,20 @@ model
 
 # ##Sample from the model
 
+# Simulate a sample from the model and display it
+
 sampler = SamplerOnRectangularGrid(model, grid)
 data = sampler()
-
-plt.figure()
-plt.pcolor(data, cmap="RdBu")
-plt.show()
+data.show()
 
 # ##Set up estimation
 
+# Set up the periodogram and the expected periodogram
+
 periodogram = Periodogram()
 expected_periodogram = ExpectedPeriodogram(grid, periodogram)
+
+# Define the model to estimate, with bounds on its parameters
 
 model_est = SquaredExponentialModel(rho=10.0, name="sq")
 model_est.set_parameter_bounds("rho", (5, 100))
@@ -49,14 +60,20 @@ model_est = AnisotropicModel(model_est)
 
 model_est_ = NuggetModel(model_est, nugget=1e-3)
 
+# Set up the debiased Whittle likelihood
+
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 
 # ##Carry out least square fit
+
+# Fit the model using least squares on the periodogram
 
 least_square = LeastSquareEstimator(periodogram, expected_periodogram)
 least_square(data, model_est_)
 
 # ##Carry out Debiased Whittle fit
+
+# Fit the model using the debiased Whittle likelihood and display the fitted model
 
 estimator = Estimator(debiased_whittle)
 estimator(model_est_, data)

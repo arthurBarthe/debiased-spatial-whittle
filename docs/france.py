@@ -3,6 +3,8 @@
 
 # ##Imports
 
+# Import the tools used in this example
+
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
@@ -24,10 +26,14 @@ from debiased_spatial_whittle.sampling.samples import FourierValues
 
 # ##Model specification
 
+# Define the true covariance model and display its parameters
+
 model = Matern32Model(rho=15)
 model
 
 # ##Grid specification
+
+# Define the sampling grid with the mask of France and create a sampler
 
 shape = (512, 512)
 mask_france = ImgGrid(shape).get_new()
@@ -36,19 +42,27 @@ sampler = SamplerOnRectangularGrid(model, grid_france)
 
 # ##Sample generation
 
+# Simulate a realization of the field and display it
+
 z = sampler()
 z.show()
 
 # ##Inference
+
+# Compute the periodogram of the sample and display it in log scale with fftshift
 
 periodogram = Periodogram()
 f_grid = FourierGrid(grid_france)
 periodogram_values = FourierValues(f_grid, periodogram(z))
 periodogram_values.show()
 
+# Set up the expected periodogram, the debiased Whittle likelihood and the estimator
+
 expected_periodogram = ExpectedPeriodogram(grid_france, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle)
+
+# Estimate the parameters of the model from the sample and display the fitted model
 
 model_est = Matern32Model()
 model_est.set_parameter_bounds("Matern32Model_rho", (1.0, 100.0))

@@ -6,6 +6,9 @@
 
 # ##Imports
 
+# Import numpy, matplotlib and the tools of the package used in this example
+
+import numpy as np
 import matplotlib.pyplot as plt
 
 from debiased_spatial_whittle.api import (
@@ -21,6 +24,8 @@ from debiased_spatial_whittle.api import (
 
 # ##Grid and model specification
 
+# Define the grid for the two sensors and the true dual remote sensing model, and display its parameters
+
 grid = RectangularGrid((64, 64), nvars=2)
 latent_model = SquaredExponentialModel(rho=5.0)
 model = DualRemoteSensing(latent_model, sigma1=0.1, sigma2=0.2)
@@ -28,8 +33,12 @@ model
 
 # ##Sample a realization
 
+# Simulate a bivariate sample from the model
+
 sampler = MultivariateSamplerOnRectangularGrid(model, grid, p=2)
 s = sampler()
+
+# Display both sensor measurements
 
 plt.figure()
 plt.subplot(1, 2, 1)
@@ -40,26 +49,39 @@ plt.show()
 
 # ##Parameter inference
 
+# Define the model to estimate, with bounds on the noise levels of both sensors
+
 latent_model_est = SquaredExponentialModel(rho=1.0)
 model_est = DualRemoteSensing(latent_model_est, sigma1=0.01, sigma2=0.01)
 model_est.set_parameter_bounds("sigma1", (0.001, 1.0))
 model_est.set_parameter_bounds("sigma2", (0.001, 1.0))
 
+# Set up the multivariate debiased Whittle likelihood and the estimator
+
 periodogram = MultivariatePeriodogram()
 dbw = MultivariateDebiasedWhittle(periodogram, ExpectedPeriodogram(grid, periodogram))
 estimator = Estimator(dbw)
+
+# Fit the model to the sample and display the fitted model
+
 estimator(model_est, s)
 model_est
 
 # ##Mapping
 
-import numpy as np
+# Prepare the coordinates of the grid points
 
 xs = np.stack(np.mgrid[:64, :64], -1).reshape(-1, 2)
+
+# Predict the field using both sensor measurements
+
 ys = model_est.predict(
     (xs, xs), (s.values[..., 0].reshape((-1, 1)), s.values[..., 1].reshape((-1, 1))), xs
 )
 ys = ys.reshape((64, 64))
+
+# Display the mapped field
+
 plt.figure()
 plt.imshow(ys, cmap="seismic")
 plt.show()

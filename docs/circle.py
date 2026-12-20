@@ -3,6 +3,8 @@
 
 # ##Imports
 
+# Import the tools used in this example
+
 from debiased_spatial_whittle.backend import BackendManager
 
 BackendManager.set_backend("numpy")
@@ -20,10 +22,14 @@ from debiased_spatial_whittle.api import (
 
 # ##Model Specification
 
+# Define the true covariance model and display its parameters
+
 model = SquaredExponentialModel(rho=10, sigma=0.9)
 model
 
 # ##Grid specification
+
+# Define a circular sampling region on the grid
 
 m = 256
 shape = (m * 1, m * 1)
@@ -35,16 +41,22 @@ grid_circle = RectangularGrid(shape, mask=circle)
 
 # ##Sample generation
 
+# Simulate a sample within the circular region and display it
+
 sampler = SamplerOnRectangularGrid(model, grid_circle)
 sample = sampler()
 sample.show()
 
 # ##Inference
 
+# Set up the debiased Whittle likelihood and the estimator
+
 periodogram = Periodogram()
 expected_periodogram = ExpectedPeriodogram(grid_circle, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle, use_gradients=False)
+
+# Estimate the range parameter from the sample and display the fitted model
 
 model_est = SquaredExponentialModel(sigma=0.9)
 model_est.fix_parameter("sigma")
