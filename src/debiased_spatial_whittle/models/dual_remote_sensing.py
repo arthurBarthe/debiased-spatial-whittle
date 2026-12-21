@@ -5,7 +5,7 @@ from debiased_spatial_whittle.models.base import CovarianceModel, ModelParameter
 from debiased_spatial_whittle.backend import BackendManager
 
 xp = BackendManager.get_backend()
-inv = BackendManager.get_inv()
+solve = BackendManager.get_solve()
 
 
 class DualRemoteSensingModel(CovarianceModel):
@@ -117,7 +117,8 @@ class DualRemoteSensingModel(CovarianceModel):
         x_pred
             shape (n_pred, d), array of locations where predicted values are requested
         return_variance
-            If true, return the covariance matrix. Not implemented yet.
+            If true, return the covariance matrix. Not implemented yet,
+            raises NotImplementedError.
         full_model
             Covariance model of the data. Not implemented yet.
 
@@ -126,6 +127,8 @@ class DualRemoteSensingModel(CovarianceModel):
         y_pred
             shape (n_pred, 1), array of predicted values
         """
+        if return_variance:
+            raise NotImplementedError("return_variance is not implemented yet.")
         x_obs1, x_obs2 = x_obs
         y_obs1, y_obs2 = y_obs
 
@@ -155,7 +158,6 @@ class DualRemoteSensingModel(CovarianceModel):
             0,
         )
         # cov_mat_xx (2 * n_obs, 2 * n_obs)
-        cov_mat_xx_inv = inv(cov_mat_xx)
 
         x_pred = xp.expand_dims(x_pred, 1)
         # x_pred (n_pred, 1, d)
@@ -171,7 +173,7 @@ class DualRemoteSensingModel(CovarianceModel):
         sigma_yx = xp.concatenate((sigma_xpx1, sigma_xpx2), 1)
         # sigma_yx (n_pred, 2 * n_obs)
 
-        weights = xp.dot(sigma_yx, cov_mat_xx_inv)
+        weights = xp.transpose(solve(xp.transpose(cov_mat_xx), xp.transpose(sigma_yx)))
         # weights (n_pred, 2 * n_obs)
         y_pred = xp.matmul(weights, xp.concatenate((y_obs1, y_obs2), 0))
         return y_pred

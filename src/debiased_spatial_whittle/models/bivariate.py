@@ -79,14 +79,31 @@ BivariateUniformCorrelation = BivariateUniformCorrelationModel
 class BivariateNuggetModel(CovarianceModel):
     """
     Bivariate version that allows to add a nugget to a base covariance model.
-    Each variate has its own nugget parameter.
+    Each variate has its own nugget parameter, and the nuggets of the two
+    variates can be correlated.
+
+    The observed field is modelled as
+    Y_i(x) = sqrt(1 - nugget_i) * S_i(x) + eps_i(x), where S is the base
+    (smooth) bivariate field and eps is a white-noise vector, independent of
+    S and across locations, with Var(eps_i) = nugget_i * Var(S_i) and
+    Corr(eps_0, eps_1) = nugget_cor. The resulting covariance is:
+
+    - diagonal: (1 - nugget_i) * C_ii(h) + nugget_i * var_i * 1{h = 0}
+    - cross: sqrt((1 - nugget0) * (1 - nugget1)) * C_01(h)
+      + nugget_cor * sqrt(nugget0 * nugget1 * var_0 * var_1) * 1{h = 0}
+
+    nugget_cor = 0 corresponds to independent measurement errors (no zero-lag
+    cross term), and nugget_cor = 1 to a nugget fully shared between the two
+    variates.
 
     Properties
     ----------
-    nugget_0 : ModelParameter
+    nugget0 : ModelParameter
         Proportion of variance explained by the nugget for variate 0
-    nugget_1 : ModelParameter
+    nugget1 : ModelParameter
         Proportion of variance explained by the nugget for variate 1
+    nugget_cor : ModelParameter
+        Correlation between the nuggets of the two variates, between -1 and 1
 
     Examples
     --------
@@ -113,16 +130,29 @@ class BivariateNuggetModel(CovarianceModel):
         doc="Nugget amplitude variate 1",
         latex_display=r"\delta_1",
     )
+    nugget_cor = ModelParameter(
+        default=0.0,
+        bounds=(-1, 1),
+        doc="Correlation between the nuggets of the two variates",
+        latex_display=r"\rho_\delta",
+    )
 
-    def __init__(self, base_model, nugget0=None, nugget1=None, name=None):
-        super().__init__((base_model,), nugget0, nugget1, name=name)
+    def __init__(
+        self, base_model, nugget0=None, nugget1=None, nugget_cor=None, name=None
+    ):
+        super().__init__((base_model,), nugget0, nugget1, nugget_cor, name=name)
 
     @property
     def base_model(self):
         return self.children[0]
 
     def compute(
-        self, lags: xp.ndarray, nugget_0: xp.ndarray, nugget_1: xp.ndarray, *params
+        self,
+        lags: xp.ndarray,
+        nugget0: xp.ndarray,
+        nugget1: xp.ndarray,
+        nugget_cor: xp.ndarray,
+        *params,
     ) -> xp.ndarray:
         """Evaluate the bivariate base model covariance, adding the nuggets
         at zero lag for each component."""
@@ -141,14 +171,23 @@ class BivariateNuggetModel(CovarianceModel):
 
         # Create nugget matrix
         nugget_matrix = xp.zeros_like(cov)
-        nugget_matrix[..., 0, 0] = xp.all(lags == 0, 0) * nugget_0 * variance_0
-        nugget_matrix[..., 1, 1] = xp.all(lags == 0, 0) * nugget_1 * variance_1
+        is_zero_lag = xp.all(lags == 0, 0)
+        nugget_matrix[..., 0, 0] = is_zero_lag * nugget0 * variance_0
+        nugget_matrix[..., 1, 1] = is_zero_lag * nugget1 * variance_1
+        cross_nugget = (
+            is_zero_lag
+            * nugget_cor
+            * xp.sqrt(nugget0 * nugget1 * variance_0 * variance_1)
+        )
+        nugget_matrix[..., 0, 1] = cross_nugget
+        nugget_matrix[..., 1, 0] = cross_nugget
 
         # matrix applied to base covariance
+        cross_scaling = xp.sqrt((1 - nugget0) * (1 - nugget1))
         mat = xp.array(
             [
-                [1 - nugget_0, (1 - nugget_0) * (1 - nugget_1)],
-                [(1 - nugget_0) * (1 - nugget_1), 1 - nugget_1],
+                [1 - nugget0, cross_scaling],
+                [cross_scaling, 1 - nugget1],
             ]
         )
 
