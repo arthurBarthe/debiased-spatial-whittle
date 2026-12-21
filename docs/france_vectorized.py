@@ -18,7 +18,7 @@ from debiased_spatial_whittle.api import (
     SamplerOnRectangularGrid,
     SquaredExponentialModel,
 )
-from debiased_spatial_whittle.grids.old import ImgGrid
+from debiased_spatial_whittle.utils import france_mask
 
 import matplotlib.pyplot as plt
 
@@ -31,7 +31,7 @@ model = AmplitudeModel(base_model, sigma=0.9)
 # ##Grid specification
 
 shape = (512, 512)
-mask_france = ImgGrid(shape).get_new()
+mask_france = france_mask(shape)
 grid_france = RectangularGrid(shape, mask=mask_france)
 sampler = SamplerOnRectangularGrid(model, grid_france)
 

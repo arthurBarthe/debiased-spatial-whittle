@@ -161,8 +161,5 @@ class SpectralMaternModel(SpectralModel):
         term2 = (2 * nu / rho**2 + 4 * xp.pi**2 * f2) ** (-nu - ndim / 2)
         return term1 * term2
 
-    def _gradient(self, x: xp.ndarray):
-        raise NotImplementedError()
-
 
 SpectralMatern = SpectralMaternModel
