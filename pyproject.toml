@@ -32,15 +32,6 @@ ipympl = "^0.10.0"
 gpu12 = ["cupy-cuda12x", "torch"]
 gpu11 = ["cupy-cuda11x", "torch"]
 
-[tool.poetry.dev-dependencies]
-pytest = "^7.3.1"
-ruff = "^0.8.2"
-pre-commit = "^4.0.1"
-mkdocs = "*"
-mkdocs-material = "*"
-mkdocstrings-python = "*"
-mkdocs-jupyter = "*"
-
 [build-system]
 requires = ["poetry-core>=1.0.0"]
 build-backend = "poetry.core.masonry.api"
@@ -48,3 +39,16 @@ build-backend = "poetry.core.masonry.api"
 [tool.pdoc]
 show_inherited_members = true
 show_special_methods = true
+
+[dependency-groups]
+dev = [
+    "pytest (>=7.3.1,<8.0)",
+    "ruff (>=0.8.2,<0.9.0)",
+    "pre-commit (>=4.0.1,<5.0.0)",
+    "mkdocs",
+    "mkdocs-material",
+    "mkdocs-jupyter",
+    "zensical (>=0.1.7) ; python_version >= '3.11'",
+    "mkdocstrings (>=1.0) ; python_version >= '3.11'",
+    "mkdocstrings-python (>=2.0) ; python_version >= '3.11'",
+]

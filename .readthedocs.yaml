@@ -1,18 +1,28 @@
 version: 2
 
 build:
-  os: "ubuntu-22.04"
+  os: "ubuntu-24.04"
   tools:
-    python: "3.10"
+    python: "3.12"
+
   jobs:
     post_create_environment:
       # Install poetry
-      # https://python-poetry.org/docs/#installing-manually
+      # https://python-poetry.org/docs/basic_usage/
       - python -m pip install poetry
+
     post_install:
-      # Install dependencies with 'docs' dependency group
-      # https://python-poetry.org/docs/managing-dependencies/#dependency-groups
+      # Install dependencies with 'dev' dependency group
+      # https://docs.readthedocs.com/platform/stable/build-customization.html#install-dependencies-with-poetry
       - VIRTUAL_ENV=$READTHEDOCS_VIRTUALENV_PATH poetry install
 
-mkdocs:
-  configuration: mkdocs.yml
+    build:
+      html:
+        # Build the documentation site with Zensical
+        - zensical build
+
+    post_build:
+      # Copy the built site into the directory Read the Docs publishes.
+      # https://docs.readthedocs.com/platform/latest/intro/zensical.html
+      - mkdir -p $READTHEDOCS_OUTPUT/html/
+      - cp --recursive site/* $READTHEDOCS_OUTPUT/html/

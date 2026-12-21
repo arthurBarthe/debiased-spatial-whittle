@@ -23,7 +23,6 @@ plugins:
     handlers:
       python:
         options:
-          show_properties: true
           show_bases: true
           show_signature_annotations: true
           docstring_style: numpy
