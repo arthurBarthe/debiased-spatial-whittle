@@ -295,10 +295,14 @@ class AnisotropicModel(CovarianceModel):
         self, lags: xp.ndarray, eta: xp.ndarray, phi: xp.ndarray, *params
     ) -> xp.ndarray:
         """Evaluate the anisotropic covariance function obtained by scaling
-        and rotating the lags of the base model."""
-        lags = (
-            lags + 1e-5
-        )  # this is a small fix to avoid nans in the jacobian computation.
+        and rotating the lags of the base model.
+
+        Exact zero lags are perturbed by a tiny amount so that the transformed
+        norm remains differentiable with respect to eta and phi under
+        automatic differentiation; non-zero lags are left unchanged.
+        """
+        zero_lag = xp.all(lags == 0, axis=0)
+        lags = lags + zero_lag * 1e-8
         child_params = params
         lags = xp.swapaxes(lags, 0, -1)
         lags = xp.expand_dims(lags, -1)

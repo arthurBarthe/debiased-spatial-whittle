@@ -83,9 +83,9 @@ class BivariateNuggetModel(CovarianceModel):
 
     Properties
     ----------
-    nugget_0 : ModelParameter
+    nugget0 : ModelParameter
         Proportion of variance explained by the nugget for variate 0
-    nugget_1 : ModelParameter
+    nugget1 : ModelParameter
         Proportion of variance explained by the nugget for variate 1
 
     Examples
@@ -122,7 +122,7 @@ class BivariateNuggetModel(CovarianceModel):
         return self.children[0]
 
     def compute(
-        self, lags: xp.ndarray, nugget_0: xp.ndarray, nugget_1: xp.ndarray, *params
+        self, lags: xp.ndarray, nugget0: xp.ndarray, nugget1: xp.ndarray, *params
     ) -> xp.ndarray:
         """Evaluate the bivariate base model covariance, adding the nuggets
         at zero lag for each component."""
@@ -141,14 +141,14 @@ class BivariateNuggetModel(CovarianceModel):
 
         # Create nugget matrix
         nugget_matrix = xp.zeros_like(cov)
-        nugget_matrix[..., 0, 0] = xp.all(lags == 0, 0) * nugget_0 * variance_0
-        nugget_matrix[..., 1, 1] = xp.all(lags == 0, 0) * nugget_1 * variance_1
+        nugget_matrix[..., 0, 0] = xp.all(lags == 0, 0) * nugget0 * variance_0
+        nugget_matrix[..., 1, 1] = xp.all(lags == 0, 0) * nugget1 * variance_1
 
         # matrix applied to base covariance
         mat = xp.array(
             [
-                [1 - nugget_0, (1 - nugget_0) * (1 - nugget_1)],
-                [(1 - nugget_0) * (1 - nugget_1), 1 - nugget_1],
+                [1 - nugget0, (1 - nugget0) * (1 - nugget1)],
+                [(1 - nugget0) * (1 - nugget1), 1 - nugget1],
             ]
         )
 

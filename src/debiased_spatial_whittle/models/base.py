@@ -8,7 +8,7 @@ from debiased_spatial_whittle.backend import BackendManager
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen
 
 xp = BackendManager.get_backend()
-inv = BackendManager.get_inv()
+solve = BackendManager.get_solve()
 
 from copy import deepcopy
 
@@ -61,7 +61,7 @@ class ModelParameter:
             raise ValueError(f"Parameter {self.name} is frozen and cannot be set.")
         if hasattr(obj, "frozen") and obj.frozen:
             raise ValueError(
-                f"Parameter {self.name} cannot be set at the model is frozen."
+                f"Parameter {self.name} cannot be set as the model is frozen."
             )
         if value is not None:
             # If the value is already a torch tensor with requires_grad, preserve it
@@ -332,8 +332,16 @@ class CovarianceModel(ModelInterface, Freezable):
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        if not hasattr(cls, "_parameters"):
-            cls._parameters = []
+        own = cls.__dict__.get("_parameters")
+        inherited = []
+        for base in cls.__mro__[1:]:
+            for param_name in base.__dict__.get("_parameters", []):
+                if param_name not in inherited:
+                    inherited.append(param_name)
+        if own is None:
+            cls._parameters = inherited
+        else:
+            cls._parameters = inherited + [p for p in own if p not in inherited]
 
     def _init_parameter_bounds(self):
         bounds = dict()
@@ -418,22 +426,24 @@ class CovarianceModel(ModelInterface, Freezable):
     def set_parameter_bounds(self, name: str, bounds: tuple[float, float]) -> None:
         """
         Set the parameter bounds.
+
+        Unprefixed names are matched against this model's own parameters only.
+        Returns True if the parameter was found, False otherwise.
         """
         if name.count("_") == 0:
             if name in self._parameters:
                 self._parameter_bounds[name] = bounds
                 return True
             return False
-        model_name, param_name = name.split("_", 1)
-        if model_name == self.name:
-            self._parameter_bounds[param_name] = bounds
-            return True
-        else:
-            for child in self.children:
-                value = child.set_parameter_bounds(name, bounds)
-                if value:
-                    return True
+        resolved = self._resolve_parameter(name)
+        if resolved is None:
             return False
+        owner, local_name = resolved
+        if owner is self:
+            self._parameter_bounds[local_name] = bounds
+            return True
+        owner.set_parameter_bounds(name, bounds)
+        return True
 
     @property
     def parameter_names(self) -> tuple[str]:
@@ -479,51 +489,83 @@ class CovarianceModel(ModelInterface, Freezable):
                 out.append(prepr)
         return out
 
+    def _resolve_parameter(self, name: str):
+        """Return the (owner, local_name) pair responsible for a full parameter
+        name within this model tree, or None if the name matches no parameter.
+
+        Matching is done on the exact constructed parameter names, so model
+        names containing underscores are supported.
+        """
+        for param_name in self._parameters:
+            if name == f"{self.name}_{param_name}":
+                return self, param_name
+        for child in self.children:
+            if isinstance(child, CovarianceModel):
+                resolved = child._resolve_parameter(name)
+                if resolved is not None:
+                    return resolved
+            elif name in child.parameter_names:
+                return child, name
+        return None
+
     def get_parameter(self, name: str):
-        """Return the value of the named parameter, searching child models if needed."""
-        model_name, param_name = name.split("_", 1)
-        if model_name == self.name:
-            return getattr(self, param_name)
-        else:
-            for child in self.children:
-                value = child.get_parameter(name)
-                if value is not None:
-                    return value
+        """Return the value of the named parameter, searching child models if needed.
+
+        Unprefixed names are matched against this model's own parameters only.
+        Returns None if the name matches no parameter of the model tree.
+        """
+        if name in self._parameters:
+            return getattr(self, name)
+        resolved = self._resolve_parameter(name)
+        if resolved is None:
             return None
+        owner, local_name = resolved
+        if owner is self:
+            return getattr(self, local_name)
+        return owner.get_parameter(name)
 
     @ban_if_frozen
     def set_parameter(self, name, value) -> bool:
-        """Set the value of the named parameter, searching child models if needed."""
-        model_name, param_name = name.split("_", 1)
-        if model_name == self.name:
-            setattr(self, param_name, value)
-            logging.debug(f"Set {param_name} to: {value} in {model_name}")
+        """Set the value of the named parameter, searching child models if needed.
+
+        Unprefixed names are matched against this model's own parameters only.
+        Returns True if the parameter was found and set, False otherwise.
+        """
+        if name in self._parameters:
+            setattr(self, name, value)
             return True
-        else:
-            for child in self.children:
-                assigned = child.set_parameter(name, value)
-                if assigned:
-                    return True
+        resolved = self._resolve_parameter(name)
+        if resolved is None:
             return False
+        owner, local_name = resolved
+        if owner is self:
+            setattr(self, local_name, value)
+            logging.debug(f"Set {local_name} to: {value} in {self.name}")
+            return True
+        owner.set_parameter(name, value)
+        return True
 
     @ban_if_frozen
     def freeze_parameter(self, name):
-        """Freeze the named parameter (exclude it from estimation)."""
+        """Freeze the named parameter (exclude it from estimation).
+
+        Unprefixed names are matched against this model's own parameters only.
+        Returns True if the parameter was found and frozen, False otherwise.
+        """
         if name.count("_") == 0:
             if name in self._parameters:
                 self._frozen_parameters.append(name)
                 return True
             return False
-        model_name, param_name = name.split("_", 1)
-        if model_name == self.name:
-            self._frozen_parameters.append(param_name)
-            return True
-        else:
-            for child in self.children:
-                value = child.freeze_parameter(name)
-                if value:
-                    return True
+        resolved = self._resolve_parameter(name)
+        if resolved is None:
             return False
+        owner, local_name = resolved
+        if owner is self:
+            self._frozen_parameters.append(local_name)
+            return True
+        owner.freeze_parameter(name)
+        return True
 
     def __add__(self, other):
         return SumCovarianceModel(self, other)
@@ -673,12 +715,17 @@ class CovarianceModel(ModelInterface, Freezable):
             shape (n_obs, 1), observed values
         x_pred
             shape (n_pred, d), array of locations where predicted values are requested
+        return_variance
+            If True, also return the prediction variance. Not implemented yet,
+            raises NotImplementedError.
 
         Returns
         -------
         y_pred
             shape (n_pred, 1), array of predicted values
         """
+        if return_variance:
+            raise NotImplementedError("return_variance is not implemented yet.")
         x_obs = xp.expand_dims(x_obs, 1)
         # x_obs (n_obs, 1, d)
         lags_xx = x_obs - xp.transpose(x_obs, (1, 0, 2))
@@ -686,7 +733,6 @@ class CovarianceModel(ModelInterface, Freezable):
 
         cov_mat_xx = self(xp.transpose(lags_xx, (2, 0, 1)))
         # cov_mat_xx (n_obs, n_obs)
-        cov_mat_xx_inv = inv(cov_mat_xx)
 
         x_pred = xp.expand_dims(x_pred, 1)
         # x_pred (n_pred, 1, d)
@@ -697,7 +743,7 @@ class CovarianceModel(ModelInterface, Freezable):
         sigma_yx = self(xp.transpose(lags_yx, (2, 0, 1)))
         # sigma_yx (n_pred, n_obs)
 
-        weights = xp.dot(sigma_yx, cov_mat_xx_inv)
+        weights = xp.transpose(solve(xp.transpose(cov_mat_xx), xp.transpose(sigma_yx)))
         # weights (n_pred, n_obs)
         y_pred = xp.matmul(weights, y_obs)
         return y_pred
@@ -844,11 +890,21 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         return len(self.parameters)
 
     def get_parameter(self, name: str) -> xp.ndarray:
-        """Return the value of the named parameter in the free parameter space."""
-        return self.parameters[self.base_model.parameter_names.index(name)]
+        """Return the value of the named parameter in the free parameter space.
 
-    def set_parameter(self, name: str, value: xp.ndarray):
-        """Set the value of the named parameter (given in the free parameter space)."""
+        Returns None if the name matches no parameter of the base model.
+        """
+        if name not in self.parameter_names:
+            return None
+        return self.parameters[self.parameter_names.index(name)]
+
+    def set_parameter(self, name: str, value: xp.ndarray) -> bool:
+        """Set the value of the named parameter (given in the free parameter space).
+
+        Returns True if the parameter was found and set, False otherwise.
+        """
+        if name not in self.parameter_names:
+            return False
         current_parameters = self.parameters
         new_parameters = [
             current_parameters[i] if name != pname else value
@@ -857,6 +913,7 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         mapped_parameters = self.map_parameters(*new_parameters)
         mapped_parameter = mapped_parameters[self.parameter_names.index(name)]
         self.base_model.set_parameter(name, mapped_parameter)
+        return True
 
     def set_parameter_bounds(self, name: str, bounds: tuple[float, float]) -> None:
         """Set the bounds of the named (free) parameter."""
