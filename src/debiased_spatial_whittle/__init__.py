@@ -1,7 +1,9 @@
-__version__ = "2.2.0"
+__version__ = "3.0.0"
 
 import sys
+
 sys.stdout.isatty = lambda: True
 from rich import print
 import builtins
+
 builtins.print = print
