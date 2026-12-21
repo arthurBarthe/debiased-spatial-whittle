@@ -173,3 +173,88 @@ def test_predict_matches_explicit_inverse():
     reference = np.matmul(np.dot(sigma_yx, np.linalg.inv(cov_mat_xx)), y_obs)
 
     assert_allclose(model.predict(x_obs, y_obs, x_pred), reference, rtol=1e-10)
+
+
+def _bivariate_nugget(nugget0=0.1, nugget1=0.2, nugget_cor=0.0):
+    from debiased_spatial_whittle.models.bivariate import (
+        BivariateNuggetModel,
+        BivariateUniformCorrelationModel,
+    )
+
+    base = BivariateUniformCorrelationModel(ExponentialModel(rho=25.0), r=0.2, f=1.5)
+    model = BivariateNuggetModel(
+        base, nugget0=nugget0, nugget1=nugget1, nugget_cor=nugget_cor
+    )
+    return base, model
+
+
+def test_bivariate_nugget_structured_cross_scaling():
+    base, model = _bivariate_nugget(nugget0=0.1, nugget1=0.2)
+    lags = np.array([[0.0, 1.0, 2.0], [0.0, 0.0, 0.0]])
+    base_cov = base(lags)
+    model_cov = model(lags)
+    expected_scaling = np.sqrt((1 - 0.1) * (1 - 0.2))
+    assert_allclose(
+        model_cov[1:, 0, 1], expected_scaling * base_cov[1:, 0, 1], rtol=1e-12
+    )
+    assert_allclose(
+        model_cov[1:, 1, 0], expected_scaling * base_cov[1:, 1, 0], rtol=1e-12
+    )
+
+
+def test_bivariate_nugget_diagonal_and_variance_preserved():
+    base, model = _bivariate_nugget(nugget0=0.1, nugget1=0.2)
+    lags = np.array([[0.0, 1.0, 2.0], [0.0, 0.0, 0.0]])
+    base_cov = base(lags)
+    model_cov = model(lags)
+    assert_allclose(model_cov[1:, 0, 0], 0.9 * base_cov[1:, 0, 0], rtol=1e-12)
+    assert_allclose(model_cov[1:, 1, 1], 0.8 * base_cov[1:, 1, 1], rtol=1e-12)
+    assert_allclose(model_cov[0, 0, 0], base_cov[0, 0, 0], rtol=1e-12)
+    assert_allclose(model_cov[0, 1, 1], base_cov[0, 1, 1], rtol=1e-12)
+
+
+def test_bivariate_nugget_cor_zero_means_no_cross_nugget():
+    base, model = _bivariate_nugget(nugget0=0.1, nugget1=0.2, nugget_cor=0.0)
+    lags = np.array([[0.0, 1.0], [0.0, 0.0]])
+    base_cov = base(lags)
+    model_cov = model(lags)
+    expected_scaling = np.sqrt((1 - 0.1) * (1 - 0.2))
+    assert_allclose(
+        model_cov[0, 0, 1], expected_scaling * base_cov[0, 0, 1], rtol=1e-12
+    )
+
+
+def test_bivariate_nugget_cor_adds_zero_lag_cross_term():
+    base, model = _bivariate_nugget(nugget0=0.1, nugget1=0.2, nugget_cor=0.5)
+    lags = np.array([[0.0, 1.0], [0.0, 0.0]])
+    base_cov = base(lags)
+    model_cov = model(lags)
+    var0 = base_cov[0, 0, 0]
+    var1 = base_cov[0, 1, 1]
+    expected_scaling = np.sqrt((1 - 0.1) * (1 - 0.2))
+    expected_cross_zero = expected_scaling * base_cov[0, 0, 1] + 0.5 * np.sqrt(
+        0.1 * 0.2 * var0 * var1
+    )
+    assert_allclose(model_cov[0, 0, 1], expected_cross_zero, rtol=1e-12)
+    assert_allclose(model_cov[0, 1, 0], expected_cross_zero, rtol=1e-12)
+    assert_allclose(
+        model_cov[1, 0, 1], expected_scaling * base_cov[1, 0, 1], rtol=1e-12
+    )
+
+
+def test_bivariate_nugget_cor_valid_covariance():
+    lags = np.array([[0.0, 1.0], [0.0, 0.0]])
+    for nugget_cor in (-1.0, -0.5, 0.0, 0.5, 1.0):
+        _, model = _bivariate_nugget(nugget_cor=nugget_cor)
+        model_cov = model(lags)
+        for cov_mat in model_cov:
+            eigenvalues = np.linalg.eigvalsh(cov_mat)
+            assert bool(np.all(eigenvalues >= -1e-12))
+
+
+def test_bivariate_nugget_cor_parameter_registration():
+    base, model = _bivariate_nugget()
+    assert "BivariateNuggetModel_nugget_cor" in model.parameter_names
+    assert model.n_parameters == base.n_parameters + 3
+    assert float(model.nugget_cor) == 0.0
+    assert type(model).nugget_cor.bounds == (-1, 1)
