@@ -6,7 +6,7 @@ from scipy.stats import multivariate_normal
 
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen, lru_cache_frozen
 from debiased_spatial_whittle.models.tapers import CovarianceTaper
-from debiased_spatial_whittle.models.base import CovarianceModel, SeparableModel
+from debiased_spatial_whittle.models.base import CovarianceModel
 from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
 from debiased_spatial_whittle.models.tapered import TaperedCovarianceModel
 from debiased_spatial_whittle.grids.base import RectangularGrid

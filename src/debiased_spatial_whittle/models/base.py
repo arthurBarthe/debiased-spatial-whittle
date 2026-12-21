@@ -1164,12 +1164,6 @@ class SigmoidReparameterizedModel(TransformedModel):
         return xp.array([t == "sigmoid" for t in self.transforms]).astype(bool)
 
 
-class SeparableModel:
-    """Placeholder base class for separable covariance models (not yet implemented)."""
-
-    pass
-
-
 # ------------ backward compatibility aliases for renamed classes ---------
 BaseCovarianceModel = LeafCovarianceModel
 SumModel = SumCovarianceModel

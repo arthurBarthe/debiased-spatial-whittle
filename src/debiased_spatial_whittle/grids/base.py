@@ -335,39 +335,6 @@ class RectangularGrid(Freezable):
         #     return model.call_on_rectangular_grid(self)
         return ifftshift(model(self.lags_unique), list(range(self.ndim)))
 
-    def autocov_separable(self, model):
-        """
-        Compute the autocovariance, making use of separability of the model for increased computational efficiency.
-
-        Parameters
-        ----------
-        model: SeparableModel
-            covariance model. Should be separable.
-
-        Returns
-        -------
-        cov: ndarray
-            Autocovariance for the grid's lags.
-        """
-        assert isinstance(
-            model, SeparableModel
-        ), "You can only call autocov_separable on a separable model"
-        n1, n2 = self.n
-        lag1, lag2 = xp.arange(-n1 + 1, n1), xp.arange(-n2 + 1, n2)
-        lag1, lag2 = ifftshift(lag1), ifftshift(lag2)
-        model1, model2 = model.models
-        cov1 = model1(
-            [
-                lag1,
-            ]
-        ).reshape((-1, 1))
-        cov2 = model2(
-            [
-                lag2,
-            ]
-        ).reshape((1, -1))
-        return cov1 * cov2
-
     def separate(self, dims):
         """Return a new grid with the extent of this grid in the given
         dimensions and unit extent in the other dimensions."""
