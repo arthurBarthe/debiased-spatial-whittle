@@ -10,6 +10,7 @@ from debiased_spatial_whittle.backend import BackendManager
 BackendManager.set_backend("numpy")
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExpectedPeriodogram,
@@ -72,9 +73,9 @@ estimator = Estimator(debiased_whittle)
 
 # Estimate the parameters of the model from the sample and display the fitted model
 
-model_est = Matern32Model()
+model_est = AmplitudeModel(Matern32Model(), sigma=1.0)
 model_est.set_parameter_bounds("Matern32Model_rho", (1.0, 100.0))
-model_est.set_parameter_bounds("Matern32Model_sigma", (0.1, 10.0))
+model_est.set_parameter_bounds("AmplitudeModel_sigma", (0.1, 10.0))
 estimate = estimator(model_est, z)
 estimate
 

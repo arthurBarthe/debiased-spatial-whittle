@@ -9,6 +9,7 @@ BackendManager.set_backend("torch")
 xp = BackendManager.get_backend()
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExponentialModel,
@@ -25,7 +26,7 @@ import torch
 
 # ##Model Specification
 
-model = NuggetModel(ExponentialModel(rho=10.0, sigma=0.9), nugget=0.1)
+model = NuggetModel(AmplitudeModel(ExponentialModel(rho=10.0), sigma=0.9), nugget=0.1)
 
 # ##Grid specification
 
@@ -49,14 +50,16 @@ expected_periodogram = ExpectedPeriodogram(grid_circle, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle, use_gradients=False)
 
-model_est = NuggetModel(ExponentialModel(rho=1.0, sigma=1.0), nugget=0.01)
+model_est = NuggetModel(
+    AmplitudeModel(ExponentialModel(rho=1.0), sigma=1.0), nugget=0.01
+)
 model_est.set_parameter_bounds("NuggetModel_nugget", (0.001, 0.1))
 model_est.set_parameter_bounds("ExponentialModel_rho", (1.0, 20.0))
-model_est.set_parameter_bounds("ExponentialModel_sigma", (0.1, 10.0))
+model_est.set_parameter_bounds("AmplitudeModel_sigma", (0.1, 10.0))
 
 estimate = estimator(model_est, z)
 print("Estimated nugget: ", model_est.nugget)
-print("Estimated range parameter: ", model_est.children[0].rho)
+print("Estimated range parameter: ", model_est.children[0].children[0].rho)
 print("Estimated amplitude parameter: ", model_est.children[0].sigma)
 
 plt.imshow(z, origin="lower", cmap="Spectral")

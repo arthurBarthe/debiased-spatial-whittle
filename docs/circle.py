@@ -11,6 +11,7 @@ BackendManager.set_backend("numpy")
 xp = BackendManager.get_backend()
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExpectedPeriodogram,
@@ -33,7 +34,9 @@ from IPython.display import HTML, display
 
 # Define the true covariance model with a small nugget and display its parameters
 
-model = NuggetModel(SquaredExponentialModel(rho=10, sigma=0.9), nugget=0.01)
+model = NuggetModel(
+    AmplitudeModel(SquaredExponentialModel(rho=10), sigma=0.9), nugget=0.01
+)
 model
 
 # ##Grid specification
@@ -67,8 +70,8 @@ estimator = Estimator(debiased_whittle, use_gradients=False)
 
 # Estimate the range and nugget parameters from the sample and display the fitted model
 
-base_est = SquaredExponentialModel(sigma=0.9)
-base_est.fix_parameter("sigma")
+base_est = AmplitudeModel(SquaredExponentialModel(), sigma=0.9)
+base_est.fix_parameter("AmplitudeModel_sigma")
 model_est = NuggetModel(base_est, nugget=0.01)
 model_est.set_parameter_bounds("nugget", (1e-3, 1e-1))
 estimate = estimator(model_est, sample)

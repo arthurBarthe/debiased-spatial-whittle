@@ -17,6 +17,7 @@ BackendManager.set_backend("numpy")
 # Import the tools of the package used in this example
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     BivariateUniformCorrelation,
     Estimator,
     ExpectedPeriodogram,
@@ -38,7 +39,7 @@ g = RectangularGrid((128, 128), nvars=2)
 
 # Define the true model with a correlation of 0.8 between the two components and display it
 
-m = Matern32Model(rho=8, sigma=1)
+m = Matern32Model(rho=8)
 bvm = BivariateUniformCorrelation(m, r=0.8, f=1.5)
 bvm
 
@@ -97,9 +98,10 @@ estimator = Estimator(db)
 
 # Define the model to estimate, with bounds on its parameters
 
-m_est = Matern32Model(rho=1, sigma=1, name="matern32")
-m_est.set_parameter_bounds("matern32_rho", (0.1, 100))
-m_est.set_parameter_bounds("matern32_sigma", (0.1, 10))
+base_est = Matern32Model(rho=1, name="matern32")
+base_est.set_parameter_bounds("matern32_rho", (0.1, 100))
+m_est = AmplitudeModel(base_est, sigma=1.0, name="amp")
+m_est.set_parameter_bounds("amp_sigma", (0.1, 10))
 bvm_est = BivariateUniformCorrelation(m_est, r=0.0, f=1.0)
 
 # Fit the model to the sample and display the fitted model

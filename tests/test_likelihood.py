@@ -26,6 +26,7 @@ from debiased_spatial_whittle.sampling.simulation import (
 from debiased_spatial_whittle.models.univariate import (
     ExponentialModel,
     SquaredExponentialModel,
+    AmplitudeModel,
 )
 from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
 from debiased_spatial_whittle.models.old import exp_cov
@@ -43,7 +44,7 @@ def test_oop():
     p = Periodogram()
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
-    model = ExponentialModel(rho=rho, sigma=1)
+    model = ExponentialModel(rho=rho)
     sampler = SamplerOnRectangularGrid(model, g)
     z = sampler()
     model.unfreeze()
@@ -67,7 +68,6 @@ def test_model_array():
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
     model = ExponentialModel()
-    model.sigma = 1
     model.rho = rho
     sampler = SamplerOnRectangularGrid(model, g)
     z = sampler()
@@ -90,7 +90,6 @@ def test_whittle_grad():
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
     model = ExponentialModel()
-    model.sigma = 1
     model.rho = 4
     sampler = SamplerOnRectangularGrid(model, g)
     z = sampler()
@@ -119,7 +118,7 @@ def test_whittle_grad_multi():
     g = RectangularGrid((32, 32), nvars=2)
     p = PeriodogramMulti()
     ep_op = ExpectedPeriodogram(g, p)
-    model = ExponentialModel(rho=3, sigma=1)
+    model = ExponentialModel(rho=3)
     bvm = BivariateUniformCorrelation(model)
     bvm.r = 0.3
     bvm.f = 1.5
@@ -158,7 +157,6 @@ def test_hessian_diagonal():
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
     model = ExponentialModel()
-    model.sigma = 1
     model.rho = rho
     param_names = [model.parameter_names[0]]
     h = d.fisher(model, param_names=param_names)
@@ -175,7 +173,6 @@ def test_fisher_multivariate():
     ep_op = ExpectedPeriodogram(g, p)
     model = SquaredExponentialModel()
     model.rho = 3
-    model.sigma = 1
     model.nugget = 0.2
     bvm = BivariateUniformCorrelation(model)
     bvm.r = 0.3
@@ -198,7 +195,7 @@ def test_jmat():
     p = Periodogram()
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
-    model = ExponentialModel(rho=2, sigma=1)
+    model = AmplitudeModel(ExponentialModel(rho=2), sigma=1.0)
     param_names = (model.parameter_names[0], model.parameter_names[1])
     print(param_names)
     jmat = d.jmatrix(model, param_names=param_names)
@@ -217,9 +214,7 @@ def test_covmat():
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
     e = Estimator(d)
-    model = ExponentialModel()
-    model.sigma = 1
-    model.rho = 2
+    model = AmplitudeModel(ExponentialModel(rho=2), sigma=1.0)
     param_names = (model.parameter_names[0], model.parameter_names[1])
     covmat = e.covmat(model, param_names=param_names)
     print(covmat)
@@ -231,7 +226,7 @@ def test_jmatrix_sample():
     p = Periodogram()
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
-    model = ExponentialModel(rho=2, sigma=1)
+    model = AmplitudeModel(ExponentialModel(rho=2), sigma=1.0)
     param_names = (model.parameter_names[0], model.parameter_names[1])
     jmat = d.jmatrix_sample(model, param_names=param_names, n_sims=10)
     print(jmat)
@@ -243,7 +238,6 @@ def test_jmatrix_sample_multivariate():
     ep_op = ExpectedPeriodogram(g, p)
     model = ExponentialModel()
     model.rho = 3
-    model.sigma = 1
     model.nugget = 0.2
     bvm = BivariateUniformCorrelation(model)
     bvm.r = 0.3
@@ -261,9 +255,13 @@ def test_variance_of_estimates_sum_model():
     """
     from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
 
-    # Create two SquaredExponentialModel instances with distinct names
-    model1 = SquaredExponentialModel(rho=10, sigma=0.8, name="se1")
-    model2 = SquaredExponentialModel(rho=5, sigma=0.5, name="se2")
+    # Create two scaled SquaredExponentialModel instances with distinct names
+    model1 = AmplitudeModel(
+        SquaredExponentialModel(rho=10, name="se1"), sigma=0.8, name="amp1"
+    )
+    model2 = AmplitudeModel(
+        SquaredExponentialModel(rho=5, name="se2"), sigma=0.5, name="amp2"
+    )
 
     # Sum the two models
     model = model1 + model2

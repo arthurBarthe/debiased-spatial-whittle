@@ -19,6 +19,7 @@ from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGri
 from debiased_spatial_whittle.models.univariate import (
     ExponentialModel,
     SquaredExponentialModel,
+    AmplitudeModel,
 )
 from debiased_spatial_whittle.inference.confidence import CovarianceFFT
 
@@ -63,7 +64,7 @@ def test_compare_to_mean():
     """
     shape = (32, 32)
     grid = RectangularGrid(shape)
-    model = ExponentialModel(rho=5, sigma=1)
+    model = ExponentialModel(rho=5)
     sampler = SamplerOnRectangularGrid(model, grid)
     n_samples = 10000
     periodogram = Periodogram()
@@ -86,7 +87,7 @@ def test_compare_to_mean_taper():
 
     shape = (32, 32)
     grid = RectangularGrid(shape)
-    model = ExponentialModel(rho=5, sigma=1)
+    model = ExponentialModel(rho=5)
     sampler = SamplerOnRectangularGrid(model, grid)
     n_samples = 10000
     periodogram = Periodogram(taper=hanning_taper)
@@ -121,7 +122,6 @@ def test_compare_to_mean_3d():
     grid = RectangularGrid(shape)
     model = ExponentialModel()
     model.rho = 1
-    model.sigma = 1
     sampler = SamplerOnRectangularGrid(model, grid)
     n_samples = 10000
     periodogram = Periodogram()
@@ -139,7 +139,7 @@ def test_compare_to_mean_3d():
 def test_compare_to_mean_1d():
     shape = (256,)
     grid = RectangularGrid(shape)
-    model = ExponentialModel(rho=5, sigma=1)
+    model = ExponentialModel(rho=5)
     sampler = SamplerOnRectangularGrid(model, grid)
     n_samples = 10000
     periodogram = Periodogram()
@@ -163,7 +163,7 @@ def test_compare_to_average_masked_grid():
     mask = np.ones(shape)
     mask[:10, :40] = 0
     grid = RectangularGrid(shape, mask=mask)
-    model = ExponentialModel(rho=5, sigma=1)
+    model = ExponentialModel(rho=5)
     sampler = SamplerOnRectangularGrid(model, grid)
     n_samples = 10000
     periodogram = Periodogram()
@@ -207,7 +207,6 @@ def test_periodogram_oop():
     g = RectangularGrid((64, 64))
     p_op = Periodogram()
     model = ExponentialModel()
-    model.sigma = 1
     model.rho = 10
     sampler = SamplerOnRectangularGrid(model, g)
     z = sampler()
@@ -226,7 +225,6 @@ def test_expected_periodogram_oop():
     p = Periodogram()
     ep_op = ExpectedPeriodogram(g, p)
     model = ExponentialModel()
-    model.sigma = 1
     model.rho = 10
     ep_oop = ep_op(model)
     # old version
@@ -245,7 +243,6 @@ def test_gradient_expected_periodogram():
     p = Periodogram()
     ep_op = ExpectedPeriodogram(g, p)
     model = ExponentialModel()
-    model.sigma = 1
     model.rho = 4
     epsilon = 1e-6
     ep1 = ep_op(model)
@@ -267,7 +264,7 @@ def test_gradient_expected_periodogram_bivariate():
     g = RectangularGrid((32, 32), nvars=2)
     p = PeriodogramMulti()
     ep_op = ExpectedPeriodogram(g, p)
-    model = ExponentialModel(rho=3, sigma=1)
+    model = ExponentialModel(rho=3)
     bvm = BivariateUniformCorrelation(model)
     bvm.r = 0.1
     bvm.f = 1.2
@@ -294,15 +291,14 @@ def test_gradient_expected_periodogram_sqExpCov():
     g = RectangularGrid((32, 32))
     p = Periodogram()
     ep_op = ExpectedPeriodogram(g, p)
-    model = SquaredExponentialModel()
-    model.sigma = 3
-    model.rho = 10
+    base = SquaredExponentialModel(rho=10)
+    model = AmplitudeModel(base, sigma=3.0)
     epsilon = 1e-6
     ep1 = ep_op(model)
-    model.rho = model.rho + epsilon
+    base.rho = base.rho + epsilon
     ep2 = ep_op(model)
     jac = ep_op.jacobian(model)
-    g = jac[f"{model.name}_rho"]
+    g = jac[f"{base.name}_rho"]
     g2 = (ep2 - ep1) / epsilon
     assert_allclose(g, g2, rtol=1e-2, atol=1e-2)
 
@@ -316,9 +312,7 @@ def test_cov_dft_sum():
     -------
 
     """
-    model = ExponentialModel()
-    model.sigma = 2
-    model.rho = 4
+    model = AmplitudeModel(ExponentialModel(rho=4), sigma=2.0)
     n = (8, 8)
     g = RectangularGrid(n)
     p = Periodogram()
@@ -340,9 +334,7 @@ def test_cov_dft_quad():
     -------
 
     """
-    model = ExponentialModel()
-    model.sigma = 2
-    model.rho = 4
+    model = AmplitudeModel(ExponentialModel(rho=4), sigma=2.0)
     n = (8, 8)
     g = RectangularGrid(n)
     p = Periodogram()
@@ -367,9 +359,7 @@ def test_rel_dft():
     -------
 
     """
-    model = ExponentialModel()
-    model.sigma = 2
-    model.rho = 4
+    model = AmplitudeModel(ExponentialModel(rho=4), sigma=2.0)
     n = (8, 8)
     g = RectangularGrid(n)
     p = Periodogram()
@@ -391,9 +381,7 @@ def test_rel_dft_quad():
     -------
 
     """
-    model = ExponentialModel()
-    model.sigma = 2
-    model.rho = 4
+    model = AmplitudeModel(ExponentialModel(rho=4), sigma=2.0)
     n = (8, 8)
     g = RectangularGrid(n)
     p = Periodogram()

@@ -192,12 +192,18 @@ class BivariateAmplitudeModel(CovarianceModel):
         self, lags: xp.ndarray, sigma_0: xp.ndarray, sigma_1: xp.ndarray, *params
     ) -> xp.ndarray:
         """Evaluate the base model covariance scaled by the amplitudes of
-        each component."""
+        each component.
+
+        The scaling is D @ cov @ D with D = diag(sigma_0, sigma_1), so the
+        (i, j) entry is multiplied by sigma_i * sigma_j and correlations are
+        preserved.
+        """
         cov = self.children[0].compute(lags, *params)
-        # Scale each variate by its sigma
-        # cov shape: (..., 2, 2)
-        scaling = xp.array([[sigma_0**2, 0], [0, sigma_1**2]])
-        # Broadcast scaling to match cov shape
-        # scaling needs to be broadcast to the first dimensions of cov
+        scaling = xp.array(
+            [
+                [sigma_0**2, sigma_0 * sigma_1],
+                [sigma_0 * sigma_1, sigma_1**2],
+            ]
+        )
         scaling_expanded = xp.reshape(scaling, (1,) * (cov.ndim - 2) + (2, 2))
         return cov * scaling_expanded

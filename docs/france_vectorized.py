@@ -9,6 +9,7 @@ BackendManager.set_backend("numpy")
 xp = BackendManager.get_backend()
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExpectedPeriodogram,
@@ -24,7 +25,8 @@ import matplotlib.pyplot as plt
 
 # ##Model specification
 
-model = SquaredExponentialModel(rho=15, sigma=0.9)
+base_model = SquaredExponentialModel(rho=15)
+model = AmplitudeModel(base_model, sigma=0.9)
 
 # ##Grid specification
 
@@ -47,9 +49,8 @@ expected_periodogram = ExpectedPeriodogram(grid_france, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle)
 
-model_est = SquaredExponentialModel()
-model_est.sigma = 0.9
-model_est.fix_parameter("sigma")
+model_est = AmplitudeModel(SquaredExponentialModel(), sigma=0.9)
+model_est.fix_parameter("AmplitudeModel_sigma")
 
-model.rho = xp.arange(5, 20)
+base_model.rho = xp.arange(5, 20)
 print(debiased_whittle(sample, model))

@@ -19,6 +19,7 @@ BackendManager.set_backend("torch")
 BackendManager.device = "cpu"
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     ExponentialModel,
     ExpectedPeriodogram,
     Periodogram,
@@ -50,8 +51,8 @@ def main():
     # Create true model with rho=6
     true_rho = 16.0
     true_sigma = 0.7
-    true_model = ExponentialModel(
-        rho=torch.tensor(true_rho), sigma=torch.tensor(true_sigma)
+    true_model = AmplitudeModel(
+        ExponentialModel(rho=torch.tensor(true_rho)), sigma=torch.tensor(true_sigma)
     )
     print(f"\nTrue model parameters:")
     print(f"  rho = {true_rho}")
@@ -80,8 +81,9 @@ def main():
     # for both parameters, keeping them positive without explicit constraints.
     initial_rho = 3.0
     initial_sigma = 1.0
-    base_model = ExponentialModel(
-        rho=torch.tensor(initial_rho), sigma=torch.tensor(initial_sigma)
+    base_model = AmplitudeModel(
+        ExponentialModel(rho=torch.tensor(initial_rho)),
+        sigma=torch.tensor(initial_sigma),
     )
     model = LogScaleReparameterizedModel(base_model, sel=(True, True))
     print(f"\nInitial model parameters (log-scale reparameterized):")
@@ -112,7 +114,7 @@ def main():
 
     # Print results
     estimated_rho = final_params["ExponentialModel_rho"].item()
-    estimated_sigma = final_params["ExponentialModel_sigma"].item()
+    estimated_sigma = final_params["AmplitudeModel_sigma"].item()
 
     print(f"\nResults:")
     print(f"  True rho:    {true_rho}")

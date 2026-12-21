@@ -12,6 +12,7 @@ BackendManager.device = "cuda:0"
 xp = BackendManager().get_backend()
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     AnisotropicModel,
     BivariateUniformCorrelation,
     NuggetModel,
@@ -23,9 +24,10 @@ from debiased_spatial_whittle.inference.diagnostics import (
     corner_plot_variance_of_estimates,
 )
 
-# Create a SquaredExponentialModel
-model = SquaredExponentialModel(rho=16, sigma=1)
-model.set_parameter_bounds("rho", (1.0, 100.0))
+# Create a SquaredExponentialModel with an amplitude
+base = SquaredExponentialModel(rho=16)
+base.set_parameter_bounds("rho", (1.0, 100.0))
+model = AmplitudeModel(base, sigma=1.0)
 model.set_parameter_bounds("sigma", (0.1, 10))
 
 model = AnisotropicModel(model, eta=0.5)

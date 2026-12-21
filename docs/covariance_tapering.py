@@ -9,6 +9,7 @@ BackendManager.set_backend("numpy")
 xp = BackendManager.get_backend()
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExponentialModel,
@@ -26,7 +27,8 @@ import matplotlib.pyplot as plt
 
 # ##Model Specification
 
-model = SquaredExponentialModel(rho=8, sigma=0.9, name="basemodel")
+base_model = SquaredExponentialModel(rho=8, name="basemodel")
+model = AmplitudeModel(base_model, sigma=0.9, name="amp")
 
 # ##Grid specification
 
@@ -46,10 +48,10 @@ expected_periodogram = ExpectedPeriodogram(grid, periodogram)
 debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle, use_gradients=False)
 
-model_est = model.copy()
-model_est.rho = 1.0
-model_est.set_parameter_bounds("rho", (1.0, 100.0))
-model_est.fix_parameter("basemodel_sigma")
+base_est = SquaredExponentialModel(rho=1.0, name="basemodel")
+base_est.set_parameter_bounds("rho", (1.0, 100.0))
+model_est = AmplitudeModel(base_est, sigma=0.9, name="amp")
+model_est.fix_parameter("amp_sigma")
 
 taper = WendlandTaper(range=64, type="C6")
 model_est = TaperedCovarianceModel(model_est, taper=taper)

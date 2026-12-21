@@ -20,7 +20,7 @@ from debiased_spatial_whittle.grids.old import ImgGrid
 
 shape = (620, 620)
 
-model = SquaredExponentialModel(rho=16, sigma=1)
+model = SquaredExponentialModel(rho=16)
 
 p_obs = 0.9
 mask_bernoulli = rand(*shape) <= p_obs

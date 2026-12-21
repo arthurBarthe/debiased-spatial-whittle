@@ -3,6 +3,7 @@ from debiased_spatial_whittle.backend import BackendManager
 BackendManager.set_backend("numpy")
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExponentialModel,
@@ -41,11 +42,12 @@ for i_sample in range(1):
     estimator = Estimator(debiased_whittle)
 
     def get_model_est():
-        model_est = SquaredExponentialModel(rho=1, name="model")
+        base_est = SquaredExponentialModel(rho=1, name="model")
+        model_est = AmplitudeModel(base_est, sigma=1.0, name="amp")
         model_est = NuggetModel(model_est, nugget=0.01, name="nugget")
         model_est.freeze_parameter("nugget_nugget")
         model_est.set_parameter_bounds("model_rho", (1.0, 100.0))
-        model_est.set_parameter_bounds("model_sigma", (1 / 10, 10))
+        model_est.set_parameter_bounds("amp_sigma", (1 / 10, 10))
         return model_est
 
     model_est = get_model_est()
