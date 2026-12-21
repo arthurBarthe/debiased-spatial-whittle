@@ -13,6 +13,7 @@ xp = BackendManager.get_backend()
 # Import the tools of the package used in this example
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     AnisotropicModel,
     DebiasedWhittle,
     Estimator,
@@ -61,9 +62,10 @@ expected_periodogram = ExpectedPeriodogram(grid, periodogram)
 
 # Define the model to estimate, with bounds on its parameters
 
-model_est = SquaredExponentialModel(rho=10.0, name="sq")
-model_est.set_parameter_bounds("rho", (5, 100))
-model_est.set_parameter_bounds("sigma", (0.1, 10))
+base_est = SquaredExponentialModel(rho=10.0, name="sq")
+base_est.set_parameter_bounds("rho", (5, 100))
+model_est = AmplitudeModel(base_est, sigma=1.0, name="amp")
+model_est.set_parameter_bounds("amp_sigma", (0.1, 10))
 model_est = AnisotropicModel(model_est)
 
 model_est_ = NuggetModel(model_est, nugget=1e-3)

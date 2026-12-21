@@ -53,15 +53,13 @@ plt.show()
 
 model_1 = ExponentialModel(rho=8.0, name="exp")
 model_1.set_parameter_bounds("rho", (1, 100))
-model_1.freeze_parameter("sigma")
 
 model_2 = SquaredExponentialModel(rho=8.0, name="sqexp")
 model_2.set_parameter_bounds("rho", (1, 100))
-model_2.freeze_parameter("sigma")
 
 
 model = Sum2Models(model_1, model_2)
-model = LogScaleReparameterizedModel(model, sel=(False, True, False, True, False))
+model = LogScaleReparameterizedModel(model, sel=(False, True, True))
 print(model.base_model)
 
 periodogram = Periodogram()

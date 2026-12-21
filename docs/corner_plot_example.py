@@ -12,6 +12,7 @@ BackendManager.device = "cuda:0"
 xp = BackendManager().get_backend()
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     AnisotropicModel,
     BivariateUniformCorrelation,
     ExponentialModel,
@@ -29,10 +30,11 @@ from debiased_spatial_whittle.inference.diagnostics import (
 # Create grid with nvars=2 for multivariate
 grid = RectangularGrid((128, 128), nvars=2)
 
-# Create a SquaredExponentialModel
-model = RationalQuadraticModel(rho=8, alpha=1.2, sigma=0.8)
-model.set_parameter_bounds("alpha", (0.1, 10.0))
-model.display_subscript = "S"
+# Create a RationalQuadraticModel with an amplitude
+base = RationalQuadraticModel(rho=8, alpha=1.2)
+base.set_parameter_bounds("alpha", (0.1, 10.0))
+base.display_subscript = "S"
+model = AmplitudeModel(base, sigma=0.8)
 
 model = AnisotropicModel(model, eta=1)
 model.set_parameter_bounds("eta", (0.1, 10))

@@ -12,176 +12,168 @@ xp = BackendManager.get_backend()
 
 class ExponentialModel(BaseCovarianceModel):
     """
-    Implements the Exponential covariance model.
+    Implements the unit-variance Exponential covariance model (Matern with nu = 1/2).
+
+    The variance is 1; use AmplitudeModel to scale the covariance.
 
     Attributes
     ----------
     rho: ModelParameter
         length scale parameter
 
-    sigma: ModelParameter
-        amplitude parameter
-
     Examples
     --------
-    >>> model = ExponentialModel(rho=5, sigma=1.41)
+    >>> model = ExponentialModel(rho=5)
     >>> model(xp.array([[0., 1.], [0., 0.]]))
-    array([1.9881    , 1.62771861])
+    array([1.        , 0.81873075])
     >>> model.rho = 3
     >>> model.rho
     3
     >>> model.rho.bounds
     (0, inf)
     >>> model.free_parameter_names
-    ('ExponentialModel_rho', 'ExponentialModel_sigma')
+    ('ExponentialModel_rho',)
     """
 
     rho = ModelParameter(
         default=1.0, bounds=(0, numpy.inf), doc="Range parameter", latex_display=r"\rho"
     )
-    sigma = ModelParameter(
-        default=1.0,
-        bounds=(0, numpy.inf),
-        doc="Amplitude parameter",
-        latex_display=r"\sigma",
-    )
 
-    def __init__(self, rho=None, sigma=None, name=None):
-        super().__init__(rho, sigma, name=name)
+    def __init__(self, rho=None, name=None):
+        super().__init__(rho, name=name)
 
-    def compute(
-        self, lags: xp.ndarray, rho: xp.ndarray, sigma: xp.ndarray
-    ) -> xp.ndarray:
+    def compute(self, lags: xp.ndarray, rho: xp.ndarray) -> xp.ndarray:
         """Evaluate the exponential covariance function at the given lags."""
         d = xp.sqrt(xp.sum(lags**2, 0)) / rho
-        return sigma**2 * xp.exp(-d)
+        return xp.exp(-d)
 
 
 class SquaredExponentialModel(BaseCovarianceModel):
     """
-    Implements the Squared Exponential covariance model, or Gaussian covariance model.
+    Implements the unit-variance Squared Exponential covariance model, or Gaussian covariance model.
+
+    The variance is 1; use AmplitudeModel to scale the covariance.
 
     Attributes
     ----------
     rho: ModelParameter
         length scale parameter
 
-    sigma: ModelParameter
-        amplitude parameter
-
     Examples
     --------
-    >>> model = SquaredExponentialModel(rho=5, sigma=1.41)
+    >>> model = SquaredExponentialModel(rho=5)
     >>> model(xp.array([[0., 1.], [0., 0.]]))
-    array([1.9881    , 1.94873298])
+    array([1.        , 0.98019867])
     """
 
     rho = ModelParameter(
         default=1.0, bounds=(0, xp.inf), doc="Range parameter", latex_display=r"\rho"
     )
-    sigma = ModelParameter(
-        default=1.0,
-        bounds=(0, xp.inf),
-        doc="Amplitude parameter",
-        latex_display=r"\sigma",
-    )
 
-    def __init__(self, rho=None, sigma=None, name=None):
-        super().__init__(rho, sigma, name=name)
+    def __init__(self, rho=None, name=None):
+        super().__init__(rho, name=name)
 
-    def compute(
-        self, lags: xp.ndarray, rho: xp.ndarray, sigma: xp.ndarray
-    ) -> xp.ndarray:
+    def compute(self, lags: xp.ndarray, rho: xp.ndarray) -> xp.ndarray:
         """Evaluate the squared exponential (Gaussian) covariance function at
         the given lags."""
         d = xp.sum(lags**2, 0) / (2 * rho**2)
-        return sigma**2 * xp.exp(-d)
+        return xp.exp(-d)
 
 
-class Matern32Model(BaseCovarianceModel):
+class MaternModel(BaseCovarianceModel):
     """
-    Implements the Matern Covariance kernel with slope parameter 3/2.
+    Implements the unit-variance Matern covariance model.
+
+    The variance is 1; use AmplitudeModel to scale the covariance.
+    Closed forms are available for nu in {1/2, 3/2, 5/2}; for other values
+    of nu, use SpectralMatern.
+
+    The smoothness parameter nu is structural: it is fixed at construction
+    and is not an optimizable model parameter, since the closed form is
+    selected based on its value.
 
     Attributes
     ----------
     rho: ModelParameter
         length scale parameter of the kernel
 
-    sigma: ModelParameter
-        amplitude parameter of the kernel
+    nu: float
+        smoothness parameter, one of {1/2, 3/2, 5/2}
 
     Examples
     --------
-    >>> model = Matern32Model(rho=5, sigma=1)
+    >>> model = MaternModel(rho=5, nu=1.5)
+    >>> model = MaternModel(rho=10, nu=2.5)
     """
+
+    _NUS = (0.5, 1.5, 2.5)
 
     rho = ModelParameter(
         default=1.0, bounds=(0, xp.inf), doc="Range parameter", latex_display=r"\rho"
     )
-    sigma = ModelParameter(
-        default=1.0,
-        bounds=(0, xp.inf),
-        doc="Amplitude parameter",
-        latex_display=r"\sigma",
-    )
 
-    def __init__(self, rho=None, sigma=None, name=None):
-        super().__init__(rho, sigma, name=name)
+    def __init__(self, rho=None, nu=None, name=None):
+        if nu is None:
+            raise ValueError(
+                f"nu must be one of {self._NUS}; for other values use SpectralMatern."
+            )
+        match = [n for n in self._NUS if abs(float(nu) - n) < 1e-8]
+        if not match:
+            raise ValueError(
+                f"nu must be one of {self._NUS}; for other values use SpectralMatern."
+            )
+        super().__init__(rho, name=name)
+        self.nu = match[0]
 
-    def compute(
-        self, lags: xp.ndarray, rho: xp.ndarray, sigma: xp.ndarray
-    ) -> xp.ndarray:
-        """Evaluate the Matérn covariance function with smoothness parameter
-        3/2 at the given lags."""
+    def compute(self, lags: xp.ndarray, rho: xp.ndarray) -> xp.ndarray:
+        """Evaluate the Matern covariance function at the given lags."""
         d = xp.sqrt(xp.sum(lags**2, 0))
-        sqrt3 = numpy.sqrt(3)
-        return sigma**2 * (1 + sqrt3 * d / rho) * xp.exp(-sqrt3 * d / rho)
+        if self.nu == 0.5:
+            return xp.exp(-d / rho)
+        if self.nu == 1.5:
+            temp = numpy.sqrt(3) * d / rho
+            return (1 + temp) * xp.exp(-temp)
+        temp = numpy.sqrt(5) * d / rho
+        return (1 + temp + temp**2 / 3) * xp.exp(-temp)
 
 
-class Matern52Model(BaseCovarianceModel):
+class Matern32Model(MaternModel):
     """
-    Implements the Matern Covariance kernel with slope parameter 5/2.
+    Implements the unit-variance Matern covariance kernel with smoothness parameter 3/2.
 
-    Attributes
-    ----------
-    rho: ModelParameter
-        length scale parameter of the kernel
+    Alias of MaternModel(nu=1.5). The variance is 1; use AmplitudeModel to
+    scale the covariance.
 
-    sigma: ModelParameter
-        amplitude parameter of the kernel
+    Examples
+    --------
+    >>> model = Matern32Model(rho=5)
+    """
+
+    def __init__(self, rho=None, name=None):
+        super().__init__(rho, nu=1.5, name=name)
+
+
+class Matern52Model(MaternModel):
+    """
+    Implements the unit-variance Matern covariance kernel with smoothness parameter 5/2.
+
+    Alias of MaternModel(nu=2.5). The variance is 1; use AmplitudeModel to
+    scale the covariance.
 
     Examples
     --------
     >>> model = Matern52Model(rho=10)
-    >>> model = Matern52Model(rho=10, sigma=0.9)
     """
 
-    rho = ModelParameter(
-        default=1.0, bounds=(0, xp.inf), doc="Range parameter", latex_display=r"\rho"
-    )
-    sigma = ModelParameter(
-        default=1.0,
-        bounds=(0, xp.inf),
-        doc="Amplitude parameter",
-        latex_display=r"\sigma",
-    )
-
-    def __init__(self, rho=None, sigma=None, name=None):
-        super().__init__(rho, sigma, name=name)
-
-    def compute(
-        self, lags: xp.ndarray, rho: xp.ndarray, sigma: xp.ndarray
-    ) -> xp.ndarray:
-        """Evaluate the Matérn covariance function with smoothness parameter
-        5/2 at the given lags."""
-        d = xp.sqrt(xp.sum(lags**2, 0))
-        temp = numpy.sqrt(5) * d / rho
-        return sigma**2 * (1 + temp + temp**2 / 3) * xp.exp(-temp)
+    def __init__(self, rho=None, name=None):
+        super().__init__(rho, nu=2.5, name=name)
 
 
 class RationalQuadraticModel(BaseCovarianceModel):
     """
-    Implements the Rational Quadratic Covariance Kernel.
+    Implements the unit-variance Rational Quadratic Covariance Kernel.
+
+    The variance is 1; use AmplitudeModel to scale the covariance.
 
     Attributes
     ----------
@@ -190,9 +182,6 @@ class RationalQuadraticModel(BaseCovarianceModel):
 
     alpha: ModelParameter
         alpha parameter of the kernel
-
-    sigma: ModelParameter
-        amplitude parameter of the kernel
 
     Examples
     --------
@@ -205,23 +194,15 @@ class RationalQuadraticModel(BaseCovarianceModel):
     alpha = ModelParameter(
         default=1.0, bounds=(0, xp.inf), doc="Alpha parameter", latex_display=r"\alpha"
     )
-    sigma = ModelParameter(
-        default=1.0,
-        bounds=(0, xp.inf),
-        doc="Amplitude parameter",
-        latex_display=r"\sigma",
-    )
 
-    def __init__(self, rho=None, alpha=None, sigma=None, name=None):
-        super().__init__(rho, alpha, sigma, name=name)
+    def __init__(self, rho=None, alpha=None, name=None):
+        super().__init__(rho, alpha, name=name)
 
-    def compute(
-        self, lags: xp.array, rho: xp.ndarray, alpha: xp.ndarray, sigma: xp.ndarray
-    ) -> xp.ndarray:
+    def compute(self, lags: xp.array, rho: xp.ndarray, alpha: xp.ndarray) -> xp.ndarray:
         """Evaluate the rational quadratic covariance function at the given
         lags."""
         d2 = xp.sum(lags**2, 0) / (2 * rho**2)
-        return sigma**2 * (1 + d2 / alpha) ** (-alpha)
+        return (1 + d2 / alpha) ** (-alpha)
 
 
 class NuggetModel(CovarianceModel):
@@ -237,7 +218,7 @@ class NuggetModel(CovarianceModel):
 
     Examples
     --------
-    >>> model = SquaredExponentialModel(rho=12, sigma=1)
+    >>> model = SquaredExponentialModel(rho=12)
     >>> model(xp.array([[0., 1., 2.]]))
     array([1.        , 0.9965338 , 0.98620712])
     >>> model = NuggetModel(model, nugget=0.1)
@@ -332,6 +313,9 @@ class AmplitudeModel(CovarianceModel):
     """
     A model that applies an amplitude scaling to a base covariance model.
     The covariance is scaled by sigma^2.
+
+    Leaf covariance models are unit-variance, so this is the way to set the
+    variance of a model.
 
     Attributes
     ----------

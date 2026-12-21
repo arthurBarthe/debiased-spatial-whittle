@@ -5,6 +5,7 @@ BackendManager.set_backend("cupy")
 xp = BackendManager.get_backend()
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExponentialModel,
@@ -22,8 +23,10 @@ import matplotlib.pyplot as plt
 # ##Set up grid and model
 
 grid = RectangularGrid((512, 512))
-model_1 = ExponentialModel(rho=5.0, sigma=xp.sqrt(1 / 3))
-model_2 = SquaredExponentialModel(rho=32.0, sigma=xp.sqrt(2 / 3))
+model_1 = AmplitudeModel(ExponentialModel(rho=5.0), sigma=xp.sqrt(1 / 3), name="amp1")
+model_2 = AmplitudeModel(
+    SquaredExponentialModel(rho=32.0), sigma=xp.sqrt(2 / 3), name="amp2"
+)
 model = model_1 + model_2
 model = NuggetModel(model, nugget=1e-2)
 model
@@ -39,8 +42,8 @@ plt.show()
 
 # ##Inference
 
-model_1 = ExponentialModel(rho=1.0, sigma=1 / 1.41)
-model_2 = SquaredExponentialModel(rho=2.0, sigma=1 / 1.41)
+model_1 = AmplitudeModel(ExponentialModel(rho=1.0), sigma=1 / 1.41, name="amp1")
+model_2 = AmplitudeModel(SquaredExponentialModel(rho=2.0), sigma=1 / 1.41, name="amp2")
 model = model_1 + model_2
 model = NuggetModel(model, nugget=1e-2)
 model.fix_parameter("nugget")

@@ -7,6 +7,7 @@
 import matplotlib.pyplot as plt
 from IPython.display import HTML
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExpectedPeriodogram,
@@ -27,7 +28,7 @@ grid = RectangularGrid(n)
 
 # Define the true covariance model and display its parameters
 
-model = SquaredExponentialModel(rho=8.0, sigma=0.8)
+model = AmplitudeModel(SquaredExponentialModel(rho=8.0), sigma=0.8)
 model = NuggetModel(model, nugget=0.0001)
 model
 
@@ -55,7 +56,7 @@ estimator = Estimator(debiased_whittle, use_gradients=False)
 
 # Define the model to estimate, fixing the nugget, and fit it to the sample
 
-model_est = SquaredExponentialModel(rho=2.0, sigma=1)
+model_est = AmplitudeModel(SquaredExponentialModel(rho=2.0), sigma=1.0)
 model_est = NuggetModel(model_est, nugget=0.0001)
 model_est.fix_parameter("nugget")
 

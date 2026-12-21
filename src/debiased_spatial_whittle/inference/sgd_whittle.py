@@ -467,14 +467,14 @@ class SGDTrainer:
     Examples
     --------
     >>> from debiased_spatial_whittle.grids.base import RectangularGrid
-    >>> from debiased_spatial_whittle.models.univariate import ExponentialModel
+    >>> from debiased_spatial_whittle.models.univariate import ExponentialModel, AmplitudeModel
     >>> from debiased_spatial_whittle.inference.periodogram import Periodogram, ExpectedPeriodogram
     >>> from debiased_spatial_whittle.inference.sgd_whittle import FrequencyIndexDataset, StochasticDebiasedWhittle, SGDTrainer
     >>> from debiased_spatial_whittle.sampling.simulation import SamplerOnRectangularGrid
     >>>
     >>> # Setup
     >>> grid = RectangularGrid((256, 512))
-    >>> true_model = ExponentialModel(rho=torch.tensor(6.0), sigma=torch.tensor(1.0))
+    >>> true_model = ExponentialModel(rho=torch.tensor(6.0))
     >>> sampler = SamplerOnRectangularGrid(true_model, grid)
     >>> sample = sampler()
     >>>
@@ -489,7 +489,7 @@ class SGDTrainer:
     >>> dataset = FrequencyIndexDataset(grid.n)
     >>>
     >>> # Create and run trainer
-    >>> model = ExponentialModel(rho=torch.tensor(3.0, requires_grad=True), sigma=torch.tensor(1.0, requires_grad=True))
+    >>> model = AmplitudeModel(ExponentialModel(rho=torch.tensor(3.0, requires_grad=True)), sigma=torch.tensor(1.0, requires_grad=True))
     >>> trainer = SGDTrainer(stochastic_whittle, model, dataset)
     >>> trainer.fit(sample, n_epochs=10)
     """

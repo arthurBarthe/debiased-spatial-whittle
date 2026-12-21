@@ -15,7 +15,6 @@ def test_simulation_1d():
     seed(1712)
     model = ExponentialModel()
     model.rho = 2
-    model.sigma = 1
     grid1 = RectangularGrid((16, 1))
     grid2 = RectangularGrid((16,))
     sampler1 = SamplerOnRectangularGrid(model, grid1)
@@ -29,7 +28,6 @@ def test_simulation_1d():
 class TestSingleSimulation:
     model = ExponentialModel()
     model.rho = 10
-    model.sigma = 1
     grid = RectangularGrid((256, 256))
 
     def test_simulation(self):
@@ -40,7 +38,6 @@ class TestSingleSimulation:
 class TestMultipleSimulations:
     model = ExponentialModel()
     model.rho = 10
-    model.sigma = 1
     grid = RectangularGrid((32, 32))
 
     def test_simulation(self):

@@ -27,14 +27,12 @@ def test_expcov():
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
     e = Estimator(d)
-    model = ExponentialModel(sigma=1)
+    model = ExponentialModel()
     for rho in rhos:
         model.unfreeze()
         model.rho = rho
         sampler = SamplerOnRectangularGrid(model, g)
         model_est = ExponentialModel()
-        model_est.sigma = 1
-        model_est.fix_parameter("sigma")
         z = sampler()
         e(model_est, z)
         est_rho = model_est.rho
@@ -142,10 +140,9 @@ def test_estimation_1d():
     ep = ExpectedPeriodogram(g, p)
     d = DebiasedWhittle(p, ep)
     e = Estimator(d)
-    model = ExponentialModel(rho=10, sigma=1)
+    model = ExponentialModel(rho=10)
     sampler = SamplerOnRectangularGrid(model, g)
     model_est = ExponentialModel()
-    model_est.sigma = 1
     estimates = []
     for i in range(100):
         model_est.rho = 0.1

@@ -15,6 +15,7 @@ BackendManager.set_backend("numpy")
 # Import the tools of the package used in this example
 
 from debiased_spatial_whittle.api import (
+    AmplitudeModel,
     DebiasedWhittle,
     Estimator,
     ExpectedPeriodogram,
@@ -40,7 +41,7 @@ from debiased_spatial_whittle.sampling.samples import SampleOnRectangularGrid
 
 # Define the true covariance model and display its parameters
 
-model = SquaredExponentialModel(rho=7, sigma=0.9)
+model = AmplitudeModel(SquaredExponentialModel(rho=7), sigma=0.9)
 model
 
 # ##Grid specification
@@ -98,9 +99,8 @@ estimator = Estimator(debiased_whittle)
 
 # Estimate the parameters from the partial sample and display the fitted model
 
-model_est = SquaredExponentialModel()
-model_est.sigma = 0.9
-model_est.fix_parameter("sigma")
+model_est = AmplitudeModel(SquaredExponentialModel(), sigma=0.9)
+model_est.fix_parameter("AmplitudeModel_sigma")
 estimate = estimator(model_est, z_obs)
 estimate
 

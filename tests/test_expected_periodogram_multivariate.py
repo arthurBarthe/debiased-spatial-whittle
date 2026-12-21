@@ -18,7 +18,7 @@ from debiased_spatial_whittle.inference.multivariate_periodogram import Periodog
 
 class TestEpFullGrid:
     grid = RectangularGrid((64, 64), nvars=2)
-    base_model = ExponentialModel(rho=2, sigma=1)
+    base_model = ExponentialModel(rho=2)
     bvm = BivariateUniformCorrelation(base_model, r=0.3, f=2.5)
 
     def test_compare_to_average_periodiogram(self):

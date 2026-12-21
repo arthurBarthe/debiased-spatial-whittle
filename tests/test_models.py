@@ -6,20 +6,23 @@ assert_allclose = BackendManager.get_assert_allclose()
 from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.models.univariate import (
     ExponentialModel,
-    SquaredExponentialModel, Matern32Model,
+    SquaredExponentialModel,
+    Matern32Model,
+    AmplitudeModel,
 )
 from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+
 rand = BackendManager.get_rand()
 
+
 def test_model():
-    model = SquaredExponentialModel(rho=12, sigma=1)
+    model = SquaredExponentialModel(rho=12)
     assert model(np.arange(10.0).reshape(1, -1)).shape == (10,)
 
 
 def test_model_array():
     rhos = np.array([12.0, 15.0])
-    sigmas = np.array([1.0, 1.0])
-    model = SquaredExponentialModel(rho=rhos, sigma=sigmas)
+    model = SquaredExponentialModel(rho=rhos)
     assert model(np.arange(10.0).reshape(1, -1)).shape == (10, 2)
 
 
@@ -30,14 +33,13 @@ def test_gradient_cov():
     """
     g = RectangularGrid((64, 64))
     model = ExponentialModel()
-    model.sigma = 1
     model.rho = 10
     epsilon = 1e-3
     acv1 = model(g.lags_unique)
     model.rho = model.rho + epsilon
     acv2 = model(g.lags_unique)
-    jac = model.jacobian(g.lags_unique, param_names=(f'{model.name}_rho',))
-    g = jac[f'{model.name}_rho']
+    jac = model.jacobian(g.lags_unique, param_names=(f"{model.name}_rho",))
+    g = jac[f"{model.name}_rho"]
     g2 = (acv2 - acv1) / epsilon
     assert_allclose(g, g2, rtol=1e-3, atol=1e-2)
 
@@ -46,21 +48,23 @@ def test_gradient_sqExpCov():
     """
     This test verifies that the analytical gradient of the covariance is close to a
     numerical approximation to that gradient, for the squared exponential covariance
-    model.
+    model, including the amplitude parameter of an AmplitudeModel wrapper.
     """
     g = RectangularGrid((64, 64))
-    model = SquaredExponentialModel()
-    model.sigma = 1
-    model.rho = 25
+    base = SquaredExponentialModel()
+    base.rho = 25
+    model = AmplitudeModel(base, sigma=1.0)
     epsilon = 1e-7
     acv1 = model(g.lags_unique)
-    model.rho = model.rho + epsilon
+    base.rho = base.rho + epsilon
     acv2 = model(g.lags_unique)
-    model.rho = model.rho - epsilon
+    base.rho = base.rho - epsilon
     model.sigma = model.sigma + epsilon
     acv3 = model(g.lags_unique)
-    jac = model.jacobian(g.lags_unique, param_names=(f'{model.name}_rho', f'{model.name}_sigma'))
-    g_rho, g_sigma = jac[f'{model.name}_rho'], jac[f'{model.name}_sigma']
+    rho_name = f"{base.name}_rho"
+    sigma_name = f"{model.name}_sigma"
+    jac = model.jacobian(g.lags_unique, param_names=(rho_name, sigma_name))
+    g_rho, g_sigma = jac[rho_name], jac[sigma_name]
     g2 = (acv2 - acv1) / epsilon
     g3 = (acv3 - acv1) / epsilon
     assert_allclose(g_rho, g2, rtol=1e-5, atol=1e-2)
@@ -70,19 +74,23 @@ def test_gradient_sqExpCov():
 def test_gradient_Matern32():
     """
     This test verifies that the analytical gradient of the covariance is close to a
-    numerical approximation to that gradient, for the Matern32 model.
+    numerical approximation to that gradient, for the Matern32 model, including the
+    amplitude parameter of an AmplitudeModel wrapper.
     """
     g = RectangularGrid((64, 64))
-    model = Matern32Model(rho=25, sigma=1)
+    base = Matern32Model(rho=25)
+    model = AmplitudeModel(base, sigma=1.0)
     epsilon = 1e-7
     acv1 = model(g.lags_unique)
-    model.rho = model.rho + epsilon
+    base.rho = base.rho + epsilon
     acv2 = model(g.lags_unique)
-    model.rho = model.rho - epsilon
+    base.rho = base.rho - epsilon
     model.sigma = model.sigma + epsilon
     acv3 = model(g.lags_unique)
-    jac = model.jacobian(g.lags_unique, param_names=(f'{model.name}_rho', f'{model.name}_sigma'))
-    g_rho, g_sigma = jac[f'{model.name}_rho'], jac[f'{model.name}_sigma']
+    rho_name = f"{base.name}_rho"
+    sigma_name = f"{model.name}_sigma"
+    jac = model.jacobian(g.lags_unique, param_names=(rho_name, sigma_name))
+    g_rho, g_sigma = jac[rho_name], jac[sigma_name]
     g2 = (acv2 - acv1) / epsilon
     g3 = (acv3 - acv1) / epsilon
     assert_allclose(g_rho, g2, rtol=1e-5, atol=1e-2)
@@ -97,19 +105,19 @@ def test_gradient_bivariate():
 
     """
     g = RectangularGrid((32, 32), nvars=2)
-    model = SquaredExponentialModel(rho=3.0, sigma=1.2)
+    model = SquaredExponentialModel(rho=3.0)
     bvm = BivariateUniformCorrelation(model, r=0.2, f=0.1)
     lags = g.lags_unique
-    param_name = f'{bvm.name}_r'
+    param_name = f"{bvm.name}_r"
     jac = bvm.jacobian(lags, param_names=(param_name,))
     epsilon = 1e-5
     cov = bvm(lags)
     print(param_name)
-    setattr(bvm, 'r', getattr(bvm, 'r') + epsilon)
+    setattr(bvm, "r", getattr(bvm, "r") + epsilon)
     cov2 = bvm(lags)
     gradient_num = (cov2 - cov) / epsilon
     assert_allclose(jac[param_name], gradient_num, rtol=0.01, atol=1e-2)
-    setattr(bvm, 'r', getattr(bvm, 'r') - epsilon)
+    setattr(bvm, "r", getattr(bvm, "r") - epsilon)
 
 
 """
@@ -136,8 +144,9 @@ def test_gradient_cov_separable():
     assert_allclose(g, g2, rtol=1e-2)
 """
 
+
 def test_cov_mat_x1_x2():
-    model = SquaredExponentialModel(rho=10, sigma=1)
+    model = SquaredExponentialModel(rho=10)
     x1 = rand(25, 3) * 100
     x2 = rand(10, 3) * 100
     mat = model.cov_mat_x1_x2(x1, x2)
@@ -148,7 +157,6 @@ def test_cov_mat_x1_x2():
 def test_cov_mat_x1_x2_2():
     model = SquaredExponentialModel()
     model.rho = 10
-    model.sigma = 1
     x1 = rand(25, 3) * 100
     mat = model.cov_mat_x1_x2(x1)
     assert mat.ndim == 2
@@ -176,7 +184,8 @@ def test_distinct_model_names_ok():
     m2 = Matern32Model(rho=15, name="matern")
     model = SumModel(m1, m2)
     assert model.parameter_names == [
-        "exp1_rho", "exp1_sigma", "matern_rho", "matern_sigma",
+        "exp1_rho",
+        "matern_rho",
     ]
 
 

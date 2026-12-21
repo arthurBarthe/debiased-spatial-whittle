@@ -33,9 +33,11 @@ from debiased_spatial_whittle.inference.periodogram import (
 from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
 from debiased_spatial_whittle.models.dual_remote_sensing import DualRemoteSensing
 from debiased_spatial_whittle.models.univariate import (
+    AmplitudeModel,
     AnisotropicModel,
     ExponentialModel,
     Matern32Model,
+    MaternModel,
     NuggetModel,
     SquaredExponentialModel,
 )
@@ -45,6 +47,7 @@ from debiased_spatial_whittle.sampling.simulation import (
 )
 
 __all__ = [
+    "AmplitudeModel",
     "AnisotropicModel",
     "BackendManager",
     "BivariateUniformCorrelation",
@@ -56,6 +59,7 @@ __all__ = [
     "FourierGrid",
     "LeastSquareEstimator",
     "Matern32Model",
+    "MaternModel",
     "MultivariateDebiasedWhittle",
     "MultivariatePeriodogram",
     "MultivariateSamplerOnRectangularGrid",

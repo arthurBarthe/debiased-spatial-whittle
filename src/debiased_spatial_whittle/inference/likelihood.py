@@ -285,10 +285,10 @@ class MultivariateDebiasedWhittle:
         >>> import torch
         >>> _ = torch.manual_seed(0)
         >>> from debiased_spatial_whittle.grids.base import RectangularGrid
-        >>> from debiased_spatial_whittle.models.univariate import ExponentialModel
+        >>> from debiased_spatial_whittle.models.univariate import ExponentialModel, AmplitudeModel
         >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
         >>> from debiased_spatial_whittle.inference.multivariate_periodogram import Periodogram
-        >>> model = ExponentialModel(rho=torch.tensor(12.), sigma=torch.tensor(4.))
+        >>> model = AmplitudeModel(ExponentialModel(rho=torch.tensor(12.)), sigma=torch.tensor(4.))
         >>> model = BivariateUniformCorrelation(model, r=0.2, f=1.3)
         >>> periodogram = Periodogram()
         >>> grid = RectangularGrid((67, 192), nvars=2)
@@ -335,10 +335,8 @@ class DebiasedWhittle:
     >>> grid = RectangularGrid(shape=(256, 256))
     >>> model1 = SquaredExponentialModel()
     >>> model1.rho = 12
-    >>> model1.sigma = 1
     >>> model2 = SquaredExponentialModel()
     >>> model2.rho = 4
-    >>> model2.sigma = 1
     >>> sampler = SamplerOnRectangularGrid(model1, grid)
     >>> per = Periodogram()
     >>> ep = ExpectedPeriodogram(grid, per)
@@ -510,8 +508,8 @@ class DebiasedWhittle:
         Examples
         --------
         >>> from debiased_spatial_whittle.grids.base import RectangularGrid
-        >>> from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
-        >>> model = SquaredExponentialModel(name="model", rho=30, sigma=1.41)
+        >>> from debiased_spatial_whittle.models.univariate import SquaredExponentialModel, AmplitudeModel
+        >>> model = AmplitudeModel(SquaredExponentialModel(name="model", rho=30), sigma=1.41)
         >>> periodogram = Periodogram()
         >>> grid = RectangularGrid((67, 192))
         >>> ep = ExpectedPeriodogram(grid, periodogram)
@@ -611,8 +609,8 @@ class DebiasedWhittle:
         Examples
         --------
         >>> from debiased_spatial_whittle.grids.base import RectangularGrid
-        >>> from debiased_spatial_whittle.models.univariate import ExponentialModel, NuggetModel
-        >>> model = ExponentialModel(rho=12, sigma=1.41)
+        >>> from debiased_spatial_whittle.models.univariate import ExponentialModel, NuggetModel, AmplitudeModel
+        >>> model = AmplitudeModel(ExponentialModel(rho=12), sigma=1.41)
         >>> periodogram = Periodogram()
         >>> grid = RectangularGrid((67, 192))
         >>> ep = ExpectedPeriodogram(grid, periodogram)
@@ -665,8 +663,8 @@ class DebiasedWhittle:
         --------
         >>> import torch
         >>> from debiased_spatial_whittle.grids.base import RectangularGrid
-        >>> from debiased_spatial_whittle.models.univariate import ExponentialModel, NuggetModel
-        >>> model = ExponentialModel(rho=torch.tensor(12.), sigma=torch.tensor(4.))
+        >>> from debiased_spatial_whittle.models.univariate import ExponentialModel, NuggetModel, AmplitudeModel
+        >>> model = AmplitudeModel(ExponentialModel(rho=torch.tensor(12.)), sigma=torch.tensor(4.))
         >>> model = NuggetModel(model, nugget=torch.tensor(0.1))
         >>> periodogram = Periodogram()
         >>> grid = RectangularGrid((67, 192))
