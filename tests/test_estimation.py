@@ -87,7 +87,7 @@ def test_separable_expcov():
 #     sampler = SamplerOnRectangularGrid(model, g)
 #     model_est = ExponentialModel()
 #     model_est.sigma = 1
-#     model_est.fix_parameter("sigma")
+#     model_est.freeze_parameter("sigma")
 #     initial_guess = model_est.rho
 #     z = sampler()
 #     e(model_est, z, opt_callback=lambda x: print("current oop: ", x))

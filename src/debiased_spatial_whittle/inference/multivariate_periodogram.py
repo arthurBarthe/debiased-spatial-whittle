@@ -1,6 +1,6 @@
 from debiased_spatial_whittle.backend import BackendManager
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen, lru_cache_frozen
-from debiased_spatial_whittle.inference.tapers import Taper, ConstantTaper
+from debiased_spatial_whittle.inference.windows import Window, ConstantWindow
 from debiased_spatial_whittle.sampling.samples import SampleOnRectangularGrid
 
 xp = BackendManager.get_backend()
@@ -20,24 +20,24 @@ class Periodogram(Freezable):
     ----------
     fold: bool
         Whether to fold the periodogram.
-    taper: Taper
+    taper: Window
         Tapering function applied to the observations.
     """
 
-    def __init__(self, taper: Taper = None):
+    def __init__(self, taper: Window = None):
         self.fold = True
-        self.taper = taper if taper is not None else ConstantTaper()
+        self.taper = taper if taper is not None else ConstantWindow()
         super().__init__()
         self.freeze()
 
     @property
-    def taper(self) -> Taper:
+    def taper(self) -> Window:
         """Tapering function applied to the observations."""
         return self._taper
 
     @taper.setter
     @ban_if_frozen
-    def taper(self, value: Taper):
+    def taper(self, value: Window):
         self._taper = value
 
     @lru_cache_frozen

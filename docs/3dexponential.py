@@ -58,7 +58,7 @@ estimator = Estimator(debiased_whittle, use_gradients=False)
 
 model_est = AmplitudeModel(SquaredExponentialModel(rho=2.0), sigma=1.0)
 model_est = NuggetModel(model_est, nugget=0.0001)
-model_est.fix_parameter("nugget")
+model_est.freeze_parameter("nugget")
 
 estimator(model_est, z)
 model_est

@@ -185,13 +185,21 @@ class ModelInterface(ABC):
         free_parameter_names = self.free_parameter_names
         self.set_parameters(dict(zip(free_parameter_names, values)))
 
-    def free_parameter_values_to_array_deep(self):
+    def free_parameter_values_to_array(self):
         """Return the free parameter values as an array."""
         return xp.array(self.free_parameters)
 
-    def free_parameter_bounds_to_list_deep(self):
+    def free_parameter_bounds_to_list(self):
         """Return the free parameter bounds as a list."""
         return self.free_parameter_bounds
+
+    def free_parameter_values_to_array_deep(self):
+        """Deprecated alias of free_parameter_values_to_array."""
+        return self.free_parameter_values_to_array()
+
+    def free_parameter_bounds_to_list_deep(self):
+        """Deprecated alias of free_parameter_bounds_to_list."""
+        return self.free_parameter_bounds_to_list()
 
     # --------------------------------------------------
 
@@ -518,10 +526,10 @@ class CovarianceModel(ModelInterface, Freezable):
             return False
 
     def __add__(self, other):
-        return SumModel(self, other)
+        return SumCovarianceModel(self, other)
 
     def __mul__(self, other):
-        return ProductModel(self, other)
+        return ProductCovarianceModel(self, other)
 
     def _split_children_params(self, *params):
         out = []
@@ -694,21 +702,16 @@ class CovarianceModel(ModelInterface, Freezable):
         y_pred = xp.matmul(weights, y_obs)
         return y_pred
 
-    # ------------ backward compatibility ---------
-    def fix_parameter(self, param_name: str):
-        """Alias for :meth:`freeze_parameter`."""
-        self.freeze_parameter(param_name)
 
-
-class BaseCovarianceModel(CovarianceModel):
-    """Base class for covariance models without child models, such as the
+class LeafCovarianceModel(CovarianceModel):
+    """Leaf class for covariance models without child models, such as the
     univariate models."""
 
     def __init__(self, *params, name=None):
         super().__init__((), *params, name=name)
 
 
-class SumModel(CovarianceModel):
+class SumCovarianceModel(CovarianceModel):
     """
     A covariance model that represents the sum of multiple covariance models.
     The compute method returns the sum of the covariances of the children.
@@ -717,10 +720,10 @@ class SumModel(CovarianceModel):
     _parameters = []
 
     def __init__(self, *models, name: str = None):
-        # SumModel itself has no parameters, only children
+        # SumCovarianceModel itself has no parameters, only children
         children = []
         for child in models:
-            if isinstance(child, SumModel):
+            if isinstance(child, SumCovarianceModel):
                 children.extend(child.children)
             else:
                 children.append(child)
@@ -737,7 +740,7 @@ class SumModel(CovarianceModel):
         return result
 
 
-class Sum2Models(CovarianceModel):
+class WeightedSumModel(CovarianceModel):
     """Combine two covariance models into a single model weighted by a
     mixing parameter theta."""
 
@@ -762,7 +765,7 @@ class Sum2Models(CovarianceModel):
         return xp.cos(theta) * acv1 + xp.sin(theta) * acv2
 
 
-class ProductModel(CovarianceModel):
+class ProductCovarianceModel(CovarianceModel):
     """
     A covariance model that represents the product of multiple covariance models.
     The compute method returns the product of the covariances of the children.
@@ -771,10 +774,10 @@ class ProductModel(CovarianceModel):
     _parameters = []
 
     def __init__(self, *models, name: str = None):
-        # ProductModel itself has no parameters, only children
+        # ProductCovarianceModel itself has no parameters, only children
         children = []
         for child in models:
-            if isinstance(child, ProductModel):
+            if isinstance(child, ProductCovarianceModel):
                 children.extend(child.children)
             else:
                 children.append(child)
@@ -885,10 +888,10 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         return self.base_model.compute(lags, *base_model_params)
 
     def __add__(self, other):
-        return SumModel(self, other)
+        return SumCovarianceModel(self, other)
 
     def __mul__(self, other):
-        return ProductModel(self, other)
+        return ProductCovarianceModel(self, other)
 
 
 def _all_parameter_bounds(model):
@@ -1108,6 +1111,13 @@ class SeparableModel:
     """Placeholder base class for separable covariance models (not yet implemented)."""
 
     pass
+
+
+# ------------ backward compatibility aliases for renamed classes ---------
+BaseCovarianceModel = LeafCovarianceModel
+SumModel = SumCovarianceModel
+ProductModel = ProductCovarianceModel
+Sum2Models = WeightedSumModel
 
 
 if __name__ == "__main__":

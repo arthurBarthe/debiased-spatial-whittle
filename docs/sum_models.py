@@ -46,7 +46,7 @@ model_1 = AmplitudeModel(ExponentialModel(rho=1.0), sigma=1 / 1.41, name="amp1")
 model_2 = AmplitudeModel(SquaredExponentialModel(rho=2.0), sigma=1 / 1.41, name="amp2")
 model = model_1 + model_2
 model = NuggetModel(model, nugget=1e-2)
-model.fix_parameter("nugget")
+model.freeze_parameter("nugget")
 print(model)
 
 periodogram = Periodogram()

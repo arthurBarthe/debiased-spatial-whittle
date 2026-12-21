@@ -23,7 +23,7 @@ from debiased_spatial_whittle.api import (
 from debiased_spatial_whittle.models.base import (
     LogScaleReparameterizedModel,
     SigmoidReparameterizedModel,
-    Sum2Models,
+    WeightedSumModel,
 )
 from debiased_spatial_whittle.inference.diagnostics import (
     corner_plot_variance_of_estimates,
@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 grid = RectangularGrid((512, 512))
 model_1 = ExponentialModel(rho=5.0)
 model_2 = SquaredExponentialModel(rho=16.0)
-true_model = Sum2Models(model_1, model_2, theta=1.1)
+true_model = WeightedSumModel(model_1, model_2, theta=1.1)
 print(true_model)
 
 # ##Sample from the model
@@ -58,7 +58,7 @@ model_2 = SquaredExponentialModel(rho=8.0, name="sqexp")
 model_2.set_parameter_bounds("rho", (1, 100))
 
 
-model = Sum2Models(model_1, model_2)
+model = WeightedSumModel(model_1, model_2)
 model = LogScaleReparameterizedModel(model, sel=(False, True, True))
 print(model.base_model)
 

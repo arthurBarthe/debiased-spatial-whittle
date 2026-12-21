@@ -10,7 +10,7 @@ from debiased_spatial_whittle.sampling.simulation import (
     MultivariateSamplerOnRectangularGrid,
 )
 from debiased_spatial_whittle.models.univariate import ExponentialModel
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
 from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.inference.periodogram import ExpectedPeriodogram
 from debiased_spatial_whittle.inference.multivariate_periodogram import Periodogram
@@ -19,7 +19,7 @@ from debiased_spatial_whittle.inference.multivariate_periodogram import Periodog
 class TestEpFullGrid:
     grid = RectangularGrid((64, 64), nvars=2)
     base_model = ExponentialModel(rho=2)
-    bvm = BivariateUniformCorrelation(base_model, r=0.3, f=2.5)
+    bvm = BivariateUniformCorrelationModel(base_model, r=0.3, f=2.5)
 
     def test_compare_to_average_periodiogram(self):
         sampler = MultivariateSamplerOnRectangularGrid(self.bvm, self.grid, p=2)

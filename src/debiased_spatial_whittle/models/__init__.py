@@ -1,5 +1,5 @@
-from .bivariate import BivariateUniformCorrelation
-from .dual_remote_sensing import DualRemoteSensing
+from .bivariate import BivariateUniformCorrelationModel, BivariateUniformCorrelation
+from .dual_remote_sensing import DualRemoteSensingModel, DualRemoteSensing
 from .univariate import (
     SquaredExponentialModel,
     ExponentialModel,

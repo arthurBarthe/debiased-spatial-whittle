@@ -13,7 +13,7 @@ from debiased_spatial_whittle.models.univariate import (
     SquaredExponentialModel,
     AmplitudeModel,
 )
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
 from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.inference.periodogram import (
     ExpectedPeriodogram,
@@ -84,9 +84,9 @@ class TestShapesUnivariate:
 class TestShapesMultivariate:
     grid = RectangularGrid((64, 32), nvars=2)
     base_model = SquaredExponentialModel(rho=4)
-    model = BivariateUniformCorrelation(base_model, r=0.2, f=1.1)
+    model = BivariateUniformCorrelationModel(base_model, r=0.2, f=1.1)
     base_model = SquaredExponentialModel(rho=np.array([4.0, 16.0, 12.0]))
-    vectorized_model = BivariateUniformCorrelation(base_model, r=0.2, f=1.1)
+    vectorized_model = BivariateUniformCorrelationModel(base_model, r=0.2, f=1.1)
     periodogram = MultivariatePeriodogram()
     expected_periodogram = ExpectedPeriodogram(grid, periodogram)
     dbw = MultivariateDebiasedWhittle(periodogram, expected_periodogram)

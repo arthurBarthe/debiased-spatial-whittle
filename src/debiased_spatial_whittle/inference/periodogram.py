@@ -139,7 +139,7 @@ from typing import Union
 from debiased_spatial_whittle.models.base import CovarianceModel, ModelInterface
 from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.sampling.samples import SampleOnRectangularGrid
-from debiased_spatial_whittle.inference.tapers import Taper, ConstantTaper
+from debiased_spatial_whittle.inference.windows import Window, ConstantWindow
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen, lru_cache_frozen
 
 ones = BackendManager.get_ones()
@@ -151,7 +151,7 @@ class Periodogram(Freezable):
 
     Attributes
     ----------
-    taper: Taper
+    taper: Window
         tapering function
 
     fold: boolean
@@ -159,7 +159,7 @@ class Periodogram(Freezable):
     """
 
     def __init__(self, taper=None):
-        self.taper = taper if taper is not None else ConstantTaper()
+        self.taper = taper if taper is not None else ConstantWindow()
         self.fold = True
         self._version = 0
         super().__init__()

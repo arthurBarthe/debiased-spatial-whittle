@@ -12,7 +12,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from debiased_spatial_whittle.api import (
-    DualRemoteSensing,
+    DualRemoteSensingModel,
     Estimator,
     ExpectedPeriodogram,
     MultivariateDebiasedWhittle,
@@ -28,7 +28,7 @@ from debiased_spatial_whittle.api import (
 
 grid = RectangularGrid((64, 64), nvars=2)
 latent_model = SquaredExponentialModel(rho=5.0)
-model = DualRemoteSensing(latent_model, sigma1=0.1, sigma2=0.2)
+model = DualRemoteSensingModel(latent_model, sigma1=0.1, sigma2=0.2)
 model
 
 # ##Sample a realization
@@ -52,7 +52,7 @@ plt.show()
 # Define the model to estimate, with bounds on the noise levels of both sensors
 
 latent_model_est = SquaredExponentialModel(rho=1.0)
-model_est = DualRemoteSensing(latent_model_est, sigma1=0.01, sigma2=0.01)
+model_est = DualRemoteSensingModel(latent_model_est, sigma1=0.01, sigma2=0.01)
 model_est.set_parameter_bounds("sigma1", (0.001, 1.0))
 model_est.set_parameter_bounds("sigma2", (0.001, 1.0))
 

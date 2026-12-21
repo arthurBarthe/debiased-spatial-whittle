@@ -55,6 +55,6 @@ debiased_whittle = DebiasedWhittle(periodogram, expected_periodogram)
 estimator = Estimator(debiased_whittle, use_gradients=False)
 
 model_est = AmplitudeModel(SquaredExponentialModel(), sigma=0.9)
-model_est.fix_parameter("AmplitudeModel_sigma")
+model_est.freeze_parameter("AmplitudeModel_sigma")
 estimate = estimator(model_est, sample)
 print(estimate)

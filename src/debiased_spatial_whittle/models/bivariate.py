@@ -6,7 +6,7 @@ from debiased_spatial_whittle.backend import BackendManager
 xp = BackendManager.get_backend()
 
 
-class BivariateUniformCorrelation(CovarianceModel):
+class BivariateUniformCorrelationModel(CovarianceModel):
     """
     This class defines the simple case of a bivariate covariance model where a given univariate covariance model is
     used in parallel to a uniform correlation parameter.
@@ -26,7 +26,7 @@ class BivariateUniformCorrelation(CovarianceModel):
     --------
     >>> from debiased_spatial_whittle.models.univariate import ExponentialModel
     >>> base_model = ExponentialModel(rho=12.)
-    >>> bivariate_model = BivariateUniformCorrelation(base_model, r=0.3, f=2.)
+    >>> bivariate_model = BivariateUniformCorrelationModel(base_model, r=0.3, f=2.)
     """
 
     r = ModelParameter(
@@ -73,6 +73,9 @@ class BivariateUniformCorrelation(CovarianceModel):
         return xp.stack((column1, column2), -1)
 
 
+BivariateUniformCorrelation = BivariateUniformCorrelationModel
+
+
 class BivariateNuggetModel(CovarianceModel):
     """
     Bivariate version that allows to add a nugget to a base covariance model.
@@ -88,9 +91,9 @@ class BivariateNuggetModel(CovarianceModel):
     Examples
     --------
     >>> from debiased_spatial_whittle.models.univariate import ExponentialModel
-    >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+    >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
     >>> base_model = ExponentialModel(rho=25.)
-    >>> bivariate_model = BivariateUniformCorrelation(base_model, r=0.2, f=1.)
+    >>> bivariate_model = BivariateUniformCorrelationModel(base_model, r=0.2, f=1.)
     >>> model = BivariateNuggetModel(bivariate_model, nugget0=0.1, nugget1=0.2)
     >>> from debiased_spatial_whittle.backend import BackendManager
     >>> xp = BackendManager.get_backend()
@@ -168,9 +171,9 @@ class BivariateAmplitudeModel(CovarianceModel):
     Examples
     --------
     >>> from debiased_spatial_whittle.models.univariate import ExponentialModel
-    >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+    >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
     >>> base_model = ExponentialModel(rho=12.)
-    >>> bivariate_model = BivariateUniformCorrelation(base_model, r=0.3, f=2.)
+    >>> bivariate_model = BivariateUniformCorrelationModel(base_model, r=0.3, f=2.)
     >>> model = BivariateAmplitudeModel(bivariate_model, sigma_0=2.0, sigma_1=1.5)
     """
 

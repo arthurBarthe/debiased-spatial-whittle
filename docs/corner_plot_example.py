@@ -2,7 +2,7 @@
 Example script demonstrating the corner_plot_variance_of_estimates function.
 
 This script creates a corner plot showing the distribution of parameter estimates
-for a BivariateUniformCorrelation model applied to a SquaredExponentialModel.
+for a BivariateUniformCorrelationModel model applied to a SquaredExponentialModel.
 """
 
 from debiased_spatial_whittle.backend import BackendManager
@@ -14,13 +14,16 @@ xp = BackendManager().get_backend()
 from debiased_spatial_whittle.api import (
     AmplitudeModel,
     AnisotropicModel,
-    BivariateUniformCorrelation,
+    BivariateUniformCorrelationModel,
     ExponentialModel,
     Matern32Model,
     RectangularGrid,
     SquaredExponentialModel,
 )
-from debiased_spatial_whittle.models.base import LogScaleReparameterizedModel, SumModel
+from debiased_spatial_whittle.models.base import (
+    LogScaleReparameterizedModel,
+    SumCovarianceModel,
+)
 from debiased_spatial_whittle.models.bivariate import BivariateNuggetModel
 from debiased_spatial_whittle.models.univariate import RationalQuadraticModel
 from debiased_spatial_whittle.inference.diagnostics import (
@@ -38,10 +41,10 @@ model = AmplitudeModel(base, sigma=0.8)
 
 model = AnisotropicModel(model, eta=1)
 model.set_parameter_bounds("eta", (0.1, 10))
-model.fix_parameter("phi")
+model.freeze_parameter("phi")
 
-# Apply BivariateUniformCorrelation
-bivariate_model = BivariateUniformCorrelation(model, r=0.5, f=1.0)
+# Apply BivariateUniformCorrelationModel
+bivariate_model = BivariateUniformCorrelationModel(model, r=0.5, f=1.0)
 bivariate_model.freeze_parameter("f")
 bivariate_model.display_subscript = "B"
 

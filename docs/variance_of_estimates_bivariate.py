@@ -1,6 +1,6 @@
 import torch
 from debiased_spatial_whittle.api import (
-    BivariateUniformCorrelation,
+    BivariateUniformCorrelationModel,
     Estimator,
     ExpectedPeriodogram,
     ExponentialModel,
@@ -12,7 +12,7 @@ from debiased_spatial_whittle.api import (
 
 _ = torch.manual_seed(0)
 model = ExponentialModel(rho=torch.tensor(12.0))
-model = BivariateUniformCorrelation(model, r=0.2, f=1.3)
+model = BivariateUniformCorrelationModel(model, r=0.2, f=1.3)
 periodogram = MultivariatePeriodogram()
 grid = RectangularGrid((67, 192), nvars=2)
 ep = ExpectedPeriodogram(grid, periodogram)
@@ -27,7 +27,7 @@ estimator = Estimator(dbw)
 
 def get_estimation_model():
     model = ExponentialModel(rho=torch.tensor(12.0))
-    model = BivariateUniformCorrelation(model, r=0.2, f=1.3)
+    model = BivariateUniformCorrelationModel(model, r=0.2, f=1.3)
     return model
 
 
