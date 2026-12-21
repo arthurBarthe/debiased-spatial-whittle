@@ -1,7 +1,15 @@
+from __future__ import annotations
+
 from functools import cached_property, lru_cache
-from debiased_spatial_whittle.models.base import CovarianceModel
+from typing import TYPE_CHECKING
+
 from debiased_spatial_whittle.grids.spatial_kernel import spatial_kernel
 from debiased_spatial_whittle.backend import BackendManager
+from debiased_spatial_whittle.caching import Freezable, ban_if_frozen, lru_cache_frozen
+
+if TYPE_CHECKING:
+    from debiased_spatial_whittle.inference.windows import Window
+    from debiased_spatial_whittle.models.base import CovarianceModel
 
 xp = BackendManager.get_backend()
 
@@ -15,8 +23,7 @@ ones = BackendManager.get_ones()
 fftfreq = xp.fft.fftfreq
 
 
-
-class RectangularGrid:
+class RectangularGrid(Freezable):
     """
     Generic class for hypercubic grids.
 
@@ -95,6 +102,13 @@ class RectangularGrid:
         self.delta = delta
         self.nvars = nvars
         self.mask = mask
+        super().__init__()
+        self.freeze()
+
+    def __repr__(self):
+        return (
+            f"RectangularGrid(shape={self.n}, delta={self.delta}, nvars={self.nvars})"
+        )
 
     @property
     def n(self) -> tuple[int, ...]:
@@ -102,6 +116,7 @@ class RectangularGrid:
         return self._n
 
     @n.setter
+    @ban_if_frozen
     def n(self, value: tuple[int, ...]):
         self._n = value
 
@@ -116,6 +131,7 @@ class RectangularGrid:
         return self._delta
 
     @delta.setter
+    @ban_if_frozen
     def delta(self, value):
         if value is None:
             value = [
@@ -133,6 +149,7 @@ class RectangularGrid:
         return self._nvars
 
     @nvars.setter
+    @ban_if_frozen
     def nvars(self, value: int):
         assert isinstance(
             value, int
@@ -151,6 +168,7 @@ class RectangularGrid:
         return self._mask
 
     @mask.setter
+    @ban_if_frozen
     def mask(self, value: xp.ndarray):
         if value is None:
             value = ones(self.n)
@@ -252,26 +270,27 @@ class RectangularGrid:
         grid = xp.meshgrid(*xs, indexing="ij")
         grid_vec = [g.reshape((-1, 1)) for g in grid]
         lags = [g - g.T for g in grid_vec]
-        return xp.array(lags)
+        return xp.stack(lags)
 
-    @lru_cache(maxsize=5)
-    def spatial_kernel(self, taper_values: xp.ndarray = None):
+    @lru_cache_frozen
+    def spatial_kernel(self, taper: Window):
         """
         Compute the spatial kernel from the grid's mask and the taper values.
 
         Parameters
         ----------
-        taper_values
-            Taper values applied to data on the grid
+        taper
+            Window applied to observations
 
         Returns
         -------
         spatial_kernel
             Shape (2 * n1 - 1, ..., 2 * nd - 1)
         """
-        if taper_values is None:
-            return spatial_kernel(self.mask, n_spatial_dim=self.ndim)
-        return spatial_kernel(self.mask * taper_values.values, n_spatial_dim=self.ndim)
+        taper_values = taper(self.n)
+        if self.nvars > 1:
+            taper_values = xp.expand_dims(taper_values, -1)
+        return spatial_kernel(self.mask * taper_values, n_spatial_dim=self.ndim)
 
     def covariance_matrix(self, model: CovarianceModel):
         """
@@ -312,46 +331,114 @@ class RectangularGrid:
         For instance, in dimension 1, the covariance model is evaluated at lags
             0, 1, ..., n - 1, - n + 1, ..., -1.
         """
-        if hasattr(model, "call_on_rectangular_grid"):
-            return model.call_on_rectangular_grid(self)
+        # if hasattr(model, "call_on_rectangular_grid"):
+        #     return model.call_on_rectangular_grid(self)
         return ifftshift(model(self.lags_unique), list(range(self.ndim)))
 
-    def autocov_separable(self, model):
-        """
-        Compute the autocovariance, making use of separability of the model for increased computational efficiency.
-
-        Parameters
-        ----------
-        model: SeparableModel
-            covariance model. Should be separable.
-
-        Returns
-        -------
-        cov: ndarray
-            Autocovariance for the grid's lags.
-        """
-        assert isinstance(
-            model, SeparableModel
-        ), "You can only call autocov_separable on a separable model"
-        n1, n2 = self.n
-        lag1, lag2 = xp.arange(-n1 + 1, n1), xp.arange(-n2 + 1, n2)
-        lag1, lag2 = ifftshift(lag1), ifftshift(lag2)
-        model1, model2 = model.models
-        cov1 = model1(
-            [
-                lag1,
-            ]
-        ).reshape((-1, 1))
-        cov2 = model2(
-            [
-                lag2,
-            ]
-        ).reshape((1, -1))
-        return cov1 * cov2
-
     def separate(self, dims):
+        """Return a new grid with the extent of this grid in the given
+        dimensions and unit extent in the other dimensions."""
         shape = xp.ones(self.ndim, dtype=xp.int64)
         for d in dims:
             shape[d] = self.n[d]
         g = RectangularGrid(shape)
         return g
+
+
+class FourierGrid(Freezable):
+    """
+    Grid class for Fourier space, wrapping a RectangularGrid.
+
+    The extent and delta for this grid are based on the Fourier frequencies of the underlying grid.
+
+    Attributes
+    ----------
+    n: tuple[int, ...]
+        spatial dimensions of the grid in number of points
+
+    delta: tuple[float, ...]
+        frequency spacing along all dimensions
+
+    nvars: int
+        number of variates observed on the grid
+
+    mask: ndarray
+        array of 0's (missing) and 1's (observed)
+
+    extent: tuple[float, ...]
+        frequency extent of the grid
+
+    n_points: int
+        total number of points of the grid
+
+    ndim: int
+        number of spatial dimensions
+    """
+
+    def __init__(self, grid: RectangularGrid):
+        """
+        Parameters
+        ----------
+        grid : RectangularGrid
+            The underlying rectangular grid to wrap.
+        """
+        assert isinstance(
+            grid, RectangularGrid
+        ), "grid must be an instance of RectangularGrid"
+        self._n = grid.n
+        self._nvars = grid.nvars
+        self._original_grid = grid
+        self._mask = ones(self.n)
+        if self.nvars > 1:
+            self._mask = ones(self.n + (self.nvars,))
+        super().__init__()
+        self.freeze()
+
+    def __repr__(self):
+        return f"FourierGrid(n={self.n}, delta={self.delta}, nvars={self.nvars})"
+
+    @property
+    def n(self) -> tuple[int, ...]:
+        """size of the grid"""
+        return self._n
+
+    @property
+    def ndim(self) -> int:
+        """number of spatial dimensions of the grid"""
+        return len(self.n)
+
+    @property
+    def delta(self) -> tuple[float, ...]:
+        """frequency spacing along all dimensions."""
+        import numpy as np
+
+        return tuple(
+            [1 / (n_i * d_i) for n_i, d_i in zip(self.n, self._original_grid.delta)]
+        )
+
+    @property
+    def nvars(self) -> int:
+        """number of variates."""
+        return self._nvars
+
+    @property
+    def mask(self) -> xp.ndarray:
+        """array of 0's (missing) and 1's (observed)"""
+        return self._mask
+
+    @property
+    def n_points(self) -> int:
+        """total number of points of the grid"""
+        return xp.prod(xp.array(self.n))
+
+    @property
+    def extent(self) -> tuple[float, ...]:
+        """frequency extent of the grid."""
+        import numpy as np
+
+        return tuple([1 / d_i for d_i in self._original_grid.delta])
+
+    @property
+    def original_grid(self) -> RectangularGrid:
+        """The original RectangularGrid that this FourierGrid wraps."""
+        return self._original_grid
