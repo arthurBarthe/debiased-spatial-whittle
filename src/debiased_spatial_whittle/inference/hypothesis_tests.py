@@ -4,7 +4,7 @@ xp = BackendManager.get_backend()
 inv = BackendManager.get_inv()
 from numpy.linalg import eig
 
-from debiased_spatial_whittle.models import CovarianceModel
+from debiased_spatial_whittle.models.base import CovarianceModel
 from debiased_spatial_whittle.inference.likelihood import (
     DebiasedWhittle,
     MultivariateDebiasedWhittle,
@@ -23,24 +23,33 @@ class TemporaryModel:
     model: CovarianceModel
         Model whose parameters are temporarily fixed.
     free_params
-        Free parameters of the model before fixing.
+        Free parameter names of the model before fixing.
     fixed_parameters: dict
         Mapping of parameter names to the values they are fixed to.
     """
 
     def __init__(self, model: CovarianceModel, fixed_parameters: dict):
         self.model = model
-        self.free_params = model.free_params
+        self.free_params = model.free_parameter_names
         self.fixed_parameters = fixed_parameters
+        self._frozen_params = []
 
     def __enter__(self):
         for p_name, p_value in self.fixed_parameters.items():
-            self.model.params[p_name].value = p_value
+            if not self.model.set_parameter(p_name, p_value):
+                raise ValueError(f"Parameter '{p_name}' not found in model.")
+            if not self.model.freeze_parameter(p_name):
+                raise ValueError(f"Could not freeze parameter '{p_name}'.")
+            self._frozen_params.append(p_name)
         return self.model
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        for p_name in self.free_params.names:
-            self.model.params[p_name].value = None
+        for p_name in self._frozen_params:
+            resolved = self.model._resolve_parameter(p_name)
+            if resolved is not None:
+                owner, local_name = resolved
+                if local_name in owner._frozen_parameters:
+                    owner._frozen_parameters.remove(local_name)
 
 
 HypothesisTestResult = namedtuple(
@@ -93,12 +102,12 @@ class FixedParametersHT:
         level: float, default=0.05
             Significance level of the test.
         """
-        params = self.full_model.free_params
+        params = self.full_model.free_parameter_names
         with TemporaryModel(self.full_model, dict()) as full_model:
             self.estimator(full_model, z)
             lkh_full = self.likelihood(z, full_model)
         with TemporaryModel(self.full_model, self.null_parameters) as null_model:
-            params_null = null_model.free_params
+            params_null = null_model.free_parameter_names
             self.estimator(null_model, z)
             lkh_null = self.likelihood(z, null_model)
             h_null = self.likelihood.fisher(null_model, params_null)
