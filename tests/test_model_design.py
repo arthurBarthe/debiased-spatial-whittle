@@ -365,3 +365,33 @@ def test_bivariate_nugget_cor_parameter_registration():
     assert model.n_parameters == base.n_parameters + 3
     assert float(model.nugget_cor) == 0.0
     assert type(model).nugget_cor.bounds == (-1, 1)
+
+
+def test_split_children_params_validates_count():
+    m1 = ExponentialModel(rho=1.0, name="m1")
+    m2 = ExponentialModel(rho=2.0, name="m2")
+    model = m1 + m2
+    lags = np.zeros((2, 3))
+    with pytest.raises(ValueError):
+        model.compute(lags, 1.0)  # too few child params
+    with pytest.raises(ValueError):
+        model.compute(lags, 1.0, 2.0, 3.0)  # too many
+    assert model.compute(lags, 1.0, 2.0).shape == (3,)
+
+
+def test_spectral_matern_robust_lag_heuristic():
+    from debiased_spatial_whittle.models.spectral import SpectralMaternModel
+
+    model = SpectralMaternModel(rho=2.0, nu=1.2)
+    # no column with all-positive entries: the old heuristic selected an
+    # empty slice and crashed in xp.min
+    lags = np.array([[1.0, -1.0, 0.0, 2.0], [0.0, 1.0, -1.0, -2.0]])
+    out = model(lags)
+    assert out.shape == (4,)
+    assert bool(np.all(np.isfinite(out)))
+    # canonical symmetric grid lags still work
+    grid_lags = np.array([[0.0, 1.0, 0.0, 1.0, -1.0], [0.0, 0.0, 1.0, 1.0, -1.0]])
+    assert bool(np.all(np.isfinite(model(grid_lags))))
+    # a dimension with no nonzero lag raises a clear error
+    with pytest.raises(ValueError):
+        model(np.array([[0.0, 0.0], [1.0, -1.0]]))

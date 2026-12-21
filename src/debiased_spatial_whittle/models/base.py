@@ -573,6 +573,13 @@ class CovarianceModel(ModelInterface, Freezable):
         return ProductCovarianceModel(self, other)
 
     def _split_children_params(self, *params):
+        expected = sum(child.n_parameters for child in self.children)
+        if len(params) != expected:
+            raise ValueError(
+                f"{type(self).__name__} expected {expected} child parameter(s) "
+                f"from {len(self.children)} child model(s), got {len(params)}. "
+                "Child parameter lists may be out of sync with the model tree."
+            )
         out = []
         for child in self.children:
             n_params = child.n_parameters
