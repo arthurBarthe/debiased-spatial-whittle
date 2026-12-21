@@ -32,6 +32,20 @@ except ImportError:
     RICH_AVAILABLE = False
 
 
+def safe_norm(lags: xp.ndarray, axis: int = 0) -> xp.ndarray:
+    """Euclidean norm of lag vectors along the given axis.
+
+    A tiny epsilon is added inside the square root so that the norm remains
+    differentiable at exactly zero lag under automatic differentiation
+    (torch): the derivative of sqrt at 0 is infinite, which produces NaN
+    gradients whenever the norm input depends on differentiated parameters
+    (e.g. the lag transform of AnisotropicModel). With eps=1e-24 the value
+    is bit-exact for all practical lags (s + eps rounds to s in float64
+    whenever s >> 1e-8) and the zero-lag norm is 1e-12 instead of 0.
+    """
+    return xp.sqrt(xp.sum(lags**2, axis) + 1e-24)
+
+
 class ModelParameter:
     """Descriptor defining a model parameter, with its default value, bounds
     and documentation."""
