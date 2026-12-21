@@ -30,6 +30,7 @@ from debiased_spatial_whittle.inference.periodogram import (
     ExpectedPeriodogram,
     Periodogram,
 )
+from debiased_spatial_whittle.inference.prediction import ExactGP, ExactGPbivariate
 from debiased_spatial_whittle.models.bivariate import (
     BivariateUniformCorrelationModel,
     BivariateUniformCorrelation,
@@ -62,6 +63,8 @@ __all__ = [
     "DualRemoteSensing",
     "DualRemoteSensingModel",
     "Estimator",
+    "ExactGP",
+    "ExactGPbivariate",
     "ExponentialModel",
     "ExpectedPeriodogram",
     "FourierGrid",

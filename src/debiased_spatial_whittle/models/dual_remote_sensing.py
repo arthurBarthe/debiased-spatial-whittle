@@ -5,7 +5,6 @@ from debiased_spatial_whittle.models.base import CovarianceModel, ModelParameter
 from debiased_spatial_whittle.backend import BackendManager
 
 xp = BackendManager.get_backend()
-solve = BackendManager.get_solve()
 
 
 class DualRemoteSensingModel(CovarianceModel):
@@ -104,79 +103,19 @@ class DualRemoteSensingModel(CovarianceModel):
         full_model: CovarianceModel = None,
     ):
         """
-        Compute conditional mean at a set of locations x_pred given values y_obs observed at x_obs.
+        Compute conditional mean at x_pred given two-channel observations.
 
-        Parameters
-        ----------
-        x_obs
-            tuple of two arrays, each of shape (n_obs, d), the locations of the observations
-            for channel 1 and channel 2
-        y_obs
-            tuple of two arrays, each of shape (n_obs, 1), the observed values for channel 1
-            and channel 2
-        x_pred
-            shape (n_pred, d), array of locations where predicted values are requested
-        return_variance
-            If true, return the covariance matrix. Not implemented yet,
-            raises NotImplementedError.
-        full_model
-            Covariance model of the data. Not implemented yet.
-
-        Returns
-        -------
-        y_pred
-            shape (n_pred, 1), array of predicted values
+        Delegates to
+        :class:`~debiased_spatial_whittle.inference.prediction.ExactGPbivariate`;
+        kept for backward compatibility.
         """
         if return_variance:
             raise NotImplementedError("return_variance is not implemented yet.")
-        x_obs1, x_obs2 = x_obs
-        y_obs1, y_obs2 = y_obs
+        if full_model is not None:
+            raise NotImplementedError("full_model is not implemented yet.")
+        from debiased_spatial_whittle.inference.prediction import ExactGPbivariate
 
-        # first component
-        x_obs1 = xp.expand_dims(x_obs1, 1)
-        # x_obs (n_obs, 1, d)
-        lags_x1x1 = x_obs1 - xp.transpose(x_obs1, (1, 0, 2))
-        # lags_x1x1 (n_obs, n_obs, d)
-        cov_mat_x1x1 = self.compute11(xp.transpose(lags_x1x1, (2, 0, 1)))
-
-        # second component
-        x_obs2 = xp.expand_dims(x_obs2, 1)
-        # x_obs (n_obs, 1, d)
-        lags_x2x2 = x_obs2 - xp.transpose(x_obs2, (1, 0, 2))
-        # lags_x2x2 (n_obs, n_obs, d)
-        cov_mat_x2x2 = self.compute22(xp.transpose(lags_x2x2, (2, 0, 1)))
-
-        # cross
-        lags_x1x2 = x_obs1 - xp.transpose(x_obs2, (1, 0, 2))
-        cov_mat_x1x2 = self.base_model(xp.transpose(lags_x1x2, (2, 0, 1)))
-
-        cov_mat_xx = xp.concatenate(
-            (
-                xp.concatenate((cov_mat_x1x1, cov_mat_x1x2), 1),
-                xp.concatenate((xp.transpose(cov_mat_x1x2), cov_mat_x2x2), 1),
-            ),
-            0,
-        )
-        # cov_mat_xx (2 * n_obs, 2 * n_obs)
-
-        x_pred = xp.expand_dims(x_pred, 1)
-        # x_pred (n_pred, 1, d)
-
-        lags_xpx1 = x_pred - xp.transpose(x_obs1, (1, 0, 2))
-        # lags_xpx1 (n_pred, n_obs, d)
-        sigma_xpx1 = self.base_model(xp.transpose(lags_xpx1, (2, 0, 1)))
-
-        lags_xpx2 = x_pred - xp.transpose(x_obs2, (1, 0, 2))
-        # lags_xpx2 (n_pred, n_obs, d)
-        sigma_xpx2 = self.base_model(xp.transpose(lags_xpx2, (2, 0, 1)))
-
-        sigma_yx = xp.concatenate((sigma_xpx1, sigma_xpx2), 1)
-        # sigma_yx (n_pred, 2 * n_obs)
-
-        weights = xp.transpose(solve(xp.transpose(cov_mat_xx), xp.transpose(sigma_yx)))
-        # weights (n_pred, 2 * n_obs)
-        y_pred = xp.matmul(weights, xp.concatenate((y_obs1, y_obs2), 0))
-        return y_pred
+        return ExactGPbivariate(self).predict(x_obs, y_obs, x_pred)
 
 
 DualRemoteSensing = DualRemoteSensingModel
