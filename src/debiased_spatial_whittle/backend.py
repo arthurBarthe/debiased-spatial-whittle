@@ -241,6 +241,17 @@ class BackendManager:
             raise Exception("No backend set")
 
     @classmethod
+    def get_solve(cls):
+        if cls.backend_name == "numpy" or cls.backend_name == "autograd":
+            return numpy.linalg.solve
+        elif cls.backend_name == "cupy":
+            return cupy.linalg.solve
+        elif cls.backend_name == "torch":
+            return torch.linalg.solve
+        else:
+            raise Exception("No backend set")
+
+    @classmethod
     def get_fft_methods(cls):
         if cls.backend_name == "numpy" or cls.backend_name == "autograd":
             return numpy.fft.fftn, numpy.fft.ifftn
