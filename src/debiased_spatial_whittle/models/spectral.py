@@ -61,11 +61,21 @@ class SpectralModel(LeafCovarianceModel):
         # Reshape lags to (d, -1) to process all lag points together
         lags_flat = lags.reshape(d, -1)  # shape (d, N)
 
-        # For each dimension, find the min and max lag
-        min_lags = xp.min(
-            xp.abs(lags_flat[:, xp.all(lags_flat > 0, 0)]), axis=1
-        )  # shape (d,)
-        max_lags = xp.max(lags_flat, axis=1)  # shape (d,)
+        # For each dimension, find the smallest nonzero lag magnitude and the
+        # largest lag magnitude. The previous implementation selected only
+        # columns where all dimensions were strictly positive, which is an
+        # empty selection for common lag sets (e.g. lags with zeros or
+        # negatives in every column) and crashed in xp.min. Taking the min
+        # over nonzero magnitudes per dimension gives the same spacing for
+        # standard grids and is robust to arbitrary lag sets.
+        abs_flat = xp.abs(lags_flat)
+        min_lags = xp.min(xp.where(abs_flat > 0, abs_flat, xp.inf), axis=1)
+        max_lags = xp.max(abs_flat, axis=1)  # shape (d,)
+        if not bool(xp.all(xp.isfinite(min_lags))):
+            raise ValueError(
+                "Cannot build an embedding grid: at least one spatial dimension "
+                "has no nonzero lag."
+            )
 
         grid_delta = min_lags / 2
         grid_n = (max_lags / grid_delta).astype(int)

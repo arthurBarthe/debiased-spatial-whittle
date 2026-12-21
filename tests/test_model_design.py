@@ -365,3 +365,15 @@ def test_bivariate_nugget_cor_parameter_registration():
     assert model.n_parameters == base.n_parameters + 3
     assert float(model.nugget_cor) == 0.0
     assert type(model).nugget_cor.bounds == (-1, 1)
+
+
+def test_split_children_params_validates_count():
+    m1 = ExponentialModel(rho=1.0, name="m1")
+    m2 = ExponentialModel(rho=2.0, name="m2")
+    model = m1 + m2
+    lags = np.zeros((2, 3))
+    with pytest.raises(ValueError):
+        model.compute(lags, 1.0)  # too few child params
+    with pytest.raises(ValueError):
+        model.compute(lags, 1.0, 2.0, 3.0)  # too many
+    assert model.compute(lags, 1.0, 2.0).shape == (3,)
