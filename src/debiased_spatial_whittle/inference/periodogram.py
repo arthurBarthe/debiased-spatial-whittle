@@ -25,66 +25,6 @@ def autocov(cov_func, shape):
     return ifftshift(cov_func(xs))
 
 
-def compute_ep(
-    acf: ndarray, spatial_kernel: ndarray, grid: ndarray = None, fold: bool = True
-) -> ndarray:
-    """Computes the expected periodogram, for the passed covariance function and grid. The grid is an array, in
-    the simplest case just an array of ones
-    :param cov_func: covariance function
-    :param grid: array
-    :param fold: True if we compute the expected periodogram on the natural Fourier grid, False if we compute it on a
-    frequency grid with twice higher resolution
-    :return:"""
-    shape = grid.shape
-    n1, n2 = grid.shape
-    n_dim = grid.ndim
-    # In the case of a complete grid, spatial_kernel takes a closed form.
-    cbar = spatial_kernel * acf
-
-    # now we need to "fold"
-    if fold:
-        # TODO: make this autograd compatible for any d with any n's
-        result = xp.zeros(shape, dtype=xp.complex128)
-
-        if n_dim == 1:
-            for i in range(2):
-                res = cbar[i * shape[0] : (i + 1) * shape[0]]
-                result += xp.pad(res, (i, 0), mode="constant")
-
-        elif n_dim == 2:
-            for i in range(2):
-                for j in range(2):
-                    res = cbar[
-                        i * shape[0] : (i + 1) * shape[0],
-                        j * shape[1] : (j + 1) * shape[1],
-                    ]
-                    result += xp.pad(
-                        res, ((i, 0), (j, 0)), mode="constant"
-                    )  # autograd solution
-
-        elif n_dim == 3:
-            for i in range(2):
-                for j in range(2):
-                    for k in range(2):
-                        res = cbar[
-                            i * shape[0] : (i + 1) * shape[0],
-                            j * shape[1] : (j + 1) * shape[1],
-                            k * shape[2] : (k + 1) * shape[2],
-                        ]
-                        result += xp.pad(res, ((i, 0), (j, 0), (k, 0)), mode="constant")
-
-    else:
-        m, n = shape
-        result = xp.zeros((2 * m, 2 * n))
-        result[:m, :n] = cbar[:m, :n]
-        result[m + 1 :, :n] = cbar[m:, :n]
-        result[m + 1 :, n + 1 :] = cbar[m:, n:]
-        result[:m, n + 1 :] = cbar[:m, n:]
-    # We take the real part of the fft only due to numerical precision, in theory this should be real
-    result = xp.real(fftn(result))
-    return result
-
-
 ####NEW OOP VERSION
 from typing import Union
 from debiased_spatial_whittle.models.base import CovarianceModel, ModelInterface
