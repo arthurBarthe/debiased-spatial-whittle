@@ -1,6 +1,6 @@
 """Covariance model wrapped by a covariance taper."""
 
-from debiased_spatial_whittle.models.base import CovarianceModel, ModelParameter
+from debiased_spatial_whittle.models.base import CovarianceModel
 from debiased_spatial_whittle.models.tapers import CovarianceTaper
 from debiased_spatial_whittle.backend import BackendManager
 
@@ -21,10 +21,8 @@ class TaperedCovarianceModel(CovarianceModel):
         The underlying covariance model to be tapered
 
     taper : CovarianceTaper
-        The taper function to apply to the covariance values
-
-    range : ModelParameter
-        The range parameter for the taper (passed to the taper function)
+        The taper function to apply to the covariance values. The taper range
+        is configured on the taper object itself, e.g. ``WendlandTaper(range=3.0)``.
 
     Examples
     --------
@@ -47,13 +45,14 @@ class TaperedCovarianceModel(CovarianceModel):
         base_model : CovarianceModel
             The base covariance model to be tapered
 
-        taper : CovarianceTaper, optional
-            The taper function to use. If None, a default WendlandTaper is used.
+        taper : CovarianceTaper
+            The taper function to use. Must be provided; its range is set on
+            the taper object itself.
 
         name : str, optional
             Name for the model
         """
-        super().__init__((base_model,), range, name=name)
+        super().__init__((base_model,), name=name)
 
         # Set the taper function
         self._taper = taper
@@ -82,9 +81,6 @@ class TaperedCovarianceModel(CovarianceModel):
         lags : xp.ndarray
             Array of shape (d, n_points) where d is spatial dimension
 
-        range : xp.ndarray
-            Range parameter for the taper
-
         params : tuple
             Parameters for the base model
 
@@ -93,7 +89,6 @@ class TaperedCovarianceModel(CovarianceModel):
         xp.ndarray
             Array of shape (n_points,) containing tapered covariance values
         """
-        # Compute base model covariance (pass only the base model parameters, not the range)
         base_cov = self.children[0].compute(lags, *params)
 
         # Compute taper values

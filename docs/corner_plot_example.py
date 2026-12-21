@@ -20,7 +20,7 @@ from debiased_spatial_whittle.api import (
     SquaredExponentialModel,
 )
 from debiased_spatial_whittle.models.base import LogScaleReparameterizedModel, SumModel
-from debiased_spatial_whittle.models.bivariate import NuggetModel
+from debiased_spatial_whittle.models.bivariate import BivariateNuggetModel
 from debiased_spatial_whittle.models.univariate import RationalQuadraticModel
 from debiased_spatial_whittle.inference.diagnostics import (
     corner_plot_variance_of_estimates,
@@ -43,7 +43,7 @@ bivariate_model = BivariateUniformCorrelation(model, r=0.5, f=1.0)
 bivariate_model.freeze_parameter("f")
 bivariate_model.display_subscript = "B"
 
-bivariate_model = NuggetModel(bivariate_model, nugget0=1e-2, nugget1=1e-2)
+bivariate_model = BivariateNuggetModel(bivariate_model, nugget0=1e-2, nugget1=1e-2)
 bivariate_model.freeze_parameter("nugget0")
 bivariate_model.freeze_parameter("nugget1")
 

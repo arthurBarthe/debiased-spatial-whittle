@@ -798,7 +798,7 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
 
     def __init__(self, base_model: ModelInterface, name: str = None):
         self.base_model = base_model
-        self._parameter_bounds = []
+        self._parameter_bounds = {}
         self._frozen_parameters = []
         self.name = name
         super().__init__()
@@ -899,15 +899,13 @@ class LogScaleReparameterizedModel(ReparameterizedModel):
 
     def __init__(self, base_model: ModelInterface, sel: tuple[bool] = None):
         super().__init__(base_model)
+        if sel is None:
+            sel = (True,) * base_model.n_parameters
         if not len(sel) == base_model.n_parameters:
             raise ValueError(
                 "The sel tuple needs to have one boolean value per parameter of the base model."
             )
-        self.sel = (
-            xp.array(sel).astype(bool)
-            if sel
-            else xp.ones(self.base_model.n_parameters).astype(bool)
-        )
+        self.sel = xp.array(sel).astype(bool)
 
     def map_parameters(self, *params):
         """Map free parameters to base parameters by exponentiating the selected ones."""

@@ -73,7 +73,7 @@ class BivariateUniformCorrelation(CovarianceModel):
         return xp.stack((column1, column2), -1)
 
 
-class NuggetModel(CovarianceModel):
+class BivariateNuggetModel(CovarianceModel):
     """
     Bivariate version that allows to add a nugget to a base covariance model.
     Each variate has its own nugget parameter.
@@ -91,7 +91,7 @@ class NuggetModel(CovarianceModel):
     >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
     >>> base_model = ExponentialModel(rho=25.)
     >>> bivariate_model = BivariateUniformCorrelation(base_model, r=0.2, f=1.)
-    >>> model = NuggetModel(bivariate_model, nugget0=0.1, nugget1=0.2)
+    >>> model = BivariateNuggetModel(bivariate_model, nugget0=0.1, nugget1=0.2)
     >>> from debiased_spatial_whittle.backend import BackendManager
     >>> xp = BackendManager.get_backend()
     >>> print(model)
@@ -153,7 +153,7 @@ class NuggetModel(CovarianceModel):
         return mat * cov + nugget_matrix
 
 
-class AmplitudeModel(CovarianceModel):
+class BivariateAmplitudeModel(CovarianceModel):
     """
     Bivariate version that applies amplitude scaling to a base covariance model.
     Each variate has its own sigma parameter.
@@ -171,7 +171,7 @@ class AmplitudeModel(CovarianceModel):
     >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
     >>> base_model = ExponentialModel(rho=12.)
     >>> bivariate_model = BivariateUniformCorrelation(base_model, r=0.3, f=2.)
-    >>> model = AmplitudeModel(bivariate_model, sigma_0=2.0, sigma_1=1.5)
+    >>> model = BivariateAmplitudeModel(bivariate_model, sigma_0=2.0, sigma_1=1.5)
     """
 
     sigma_0 = ModelParameter(
