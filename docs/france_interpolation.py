@@ -26,6 +26,7 @@ from debiased_spatial_whittle.api import (
     SquaredExponentialModel,
 )
 from debiased_spatial_whittle.utils import france_mask
+from debiased_spatial_whittle.models.base import krige
 
 # Import the goodness-of-fit tools and HTML display helpers
 
@@ -133,7 +134,7 @@ x_pred = np.stack((xs_pred, ys_pred), -1)
 
 # Predict the field in the missing region
 
-y_pred = model_est.predict(x_obs, z_obs[mask_france].reshape(-1, 1), x_pred)
+y_pred = krige(model_est, x_obs, z_obs[mask_france].reshape(-1, 1), x_pred)
 
 
 # Fill in the missing region and display the mapped sample

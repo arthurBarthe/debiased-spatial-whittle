@@ -8,6 +8,7 @@ assert_allclose = BackendManager.get_assert_allclose()
 from debiased_spatial_whittle.models.base import (
     ModelParameter,
     TransformedModel,
+    krige,
 )
 from debiased_spatial_whittle.models.univariate import (
     AmplitudeModel,
@@ -158,7 +159,17 @@ def test_predict_return_variance_not_implemented():
         model.predict(x_obs, y_obs, x_pred, return_variance=True)
 
 
-def test_predict_matches_explicit_inverse():
+def test_predict_delegates_to_krige():
+    model = AmplitudeModel(ExponentialModel(rho=3.0), sigma=2.0)
+    x_obs = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+    y_obs = np.array([[1.0], [2.0], [3.0]])
+    x_pred = np.array([[0.5, 0.5]])
+    assert_allclose(
+        model.predict(x_obs, y_obs, x_pred), krige(model, x_obs, y_obs, x_pred)
+    )
+
+
+def test_krige_matches_explicit_inverse():
     model = AmplitudeModel(ExponentialModel(rho=3.0), sigma=2.0)
     x_obs = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
     y_obs = np.array([[1.0], [2.0], [3.0], [4.0]])
@@ -172,7 +183,7 @@ def test_predict_matches_explicit_inverse():
     sigma_yx = model(np.transpose(lags_yx, (2, 0, 1)))
     reference = np.matmul(np.dot(sigma_yx, np.linalg.inv(cov_mat_xx)), y_obs)
 
-    assert_allclose(model.predict(x_obs, y_obs, x_pred), reference, rtol=1e-10)
+    assert_allclose(krige(model, x_obs, y_obs, x_pred), reference, rtol=1e-10)
 
 
 def _bivariate_nugget(nugget0=0.1, nugget1=0.2, nugget_cor=0.0):
