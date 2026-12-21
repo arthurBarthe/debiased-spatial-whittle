@@ -23,7 +23,7 @@ from debiased_spatial_whittle.backend import BackendManager
 
 xp = BackendManager.get_backend()
 slogdet = BackendManager.get_slogdet()
-inv = BackendManager.get_inv()
+solve = BackendManager.get_solve()
 fftn = xp.fft.fftn
 zeros = BackendManager.get_zeros()
 
@@ -121,12 +121,11 @@ class MultivariateDebiasedWhittle:
             # multiple model parameter vectors
             p = xp.expand_dims(p, -3)
         try:
-            ep_inv = inv(ep)
+            ratio = solve(ep, p)
         except ValueError as e:
             print(model)
             raise e
         term1 = slogdet(ep)[1]
-        ratio = xp.matmul(ep_inv, p)
         # obtain the traces
         term2 = xp.sum(xp.diagonal(ratio, 0, -1, -2), -1)
         whittle = xp.mean(term1 + term2, tuple(range(n_spatial_dim)))
@@ -172,17 +171,25 @@ class MultivariateDebiasedWhittle:
         """
         p = self.periodogram(sample)
         ep = self.expected_periodogram(model)
+        n_spatial_dim = p.ndim - 2
+        if p.ndim == ep.ndim - 1:
+            # multiple model parameter vectors
+            p = xp.expand_dims(p, -3)
         d_ep = self.expected_periodogram.jacobian(model, param_names=param_names)
+        solved_p = solve(ep, p)
         grad_dbw = dict()
         for param_name, d_ep_i in d_ep.items():
-            ep_inv = inv(ep)
-            # the derivative of the log determinant
-            d_log_det = xp.sum(xp.diagonal(xp.matmul(ep_inv, d_ep_i), 0, -1, -2), -1)
-            # the derivative the second term
-            d_ep_inv = -xp.matmul(ep_inv, xp.matmul(d_ep_i, ep_inv))
-            d_quad_term = xp.sum(xp.diagonal(xp.matmul(d_ep_inv, p), 0, -1, -2), -1)
+            solved_d = solve(ep, d_ep_i)
+            # the derivative of the log determinant: tr(S^-1 dS)
+            d_log_det = xp.sum(xp.diagonal(solved_d, 0, -1, -2), -1)
+            # the derivative of the second term: -tr(S^-1 dS S^-1 I)
+            d_quad_term = -xp.sum(
+                xp.diagonal(xp.matmul(solved_d, solved_p), 0, -1, -2), -1
+            )
             # derivative
-            d_whittle = xp.mean(d_log_det + d_quad_term, axis=tuple(range(p.ndim - 2)))
+            d_whittle = xp.mean(
+                d_log_det + d_quad_term, axis=tuple(range(n_spatial_dim))
+            )
             # Ensure scalar value for compatibility
             d_whittle = xp.real(d_whittle).item()
             grad_dbw[param_name] = d_whittle
@@ -194,14 +201,13 @@ class MultivariateDebiasedWhittle:
             param_names = model.free_parameter_names
         n_params = len(param_names)
         ep = self.expected_periodogram(model)
-        ep_inv = inv(ep)
         d_ep = self.expected_periodogram.jacobian(model, param_names=param_names)
         h = zeros((n_params, n_params))
         for i1 in range(n_params):
             for i2 in range(n_params):
                 d_ep1 = d_ep[param_names[i1]]
                 d_ep2 = d_ep[param_names[i2]]
-                inner = xp.matmul(ep_inv, xp.matmul(d_ep1, xp.matmul(ep_inv, d_ep2)))
+                inner = xp.matmul(solve(ep, d_ep1), solve(ep, d_ep2))
                 if BackendManager.backend_name in ("numpy", "cupy"):
                     trace_val = xp.trace(inner, axis1=-2, axis2=-1)
                 elif BackendManager.backend_name == "torch":
@@ -879,5 +885,6 @@ class Estimator:
         """
         jmat = self.likelihood.jmatrix_sample(model, param_names)
         hmat = self.likelihood.fisher(model, param_names)
-        # TODO avoid matrix inversion
-        return xp.dot(inv(hmat), xp.dot(jmat, inv(hmat)))
+        # Sandwich covariance H^-1 J H^-1 via linear solves (no explicit inverse):
+        # J @ H^-1 = solve(H.T, J.T).T, then H^-1 @ (J @ H^-1) = solve(H, ...)
+        return solve(hmat, xp.transpose(solve(xp.transpose(hmat), xp.transpose(jmat))))
