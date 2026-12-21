@@ -3,6 +3,7 @@ from debiased_spatial_whittle.models.base import (
     CovarianceModel,
     LeafCovarianceModel,
     ModelParameter,
+    safe_norm,
 )
 from debiased_spatial_whittle.backend import BackendManager
 
@@ -44,7 +45,7 @@ class ExponentialModel(LeafCovarianceModel):
 
     def compute(self, lags: xp.ndarray, rho: xp.ndarray) -> xp.ndarray:
         """Evaluate the exponential covariance function at the given lags."""
-        d = xp.sqrt(xp.sum(lags**2, 0)) / rho
+        d = safe_norm(lags) / rho
         return xp.exp(-d)
 
 
@@ -127,7 +128,7 @@ class MaternModel(LeafCovarianceModel):
 
     def compute(self, lags: xp.ndarray, rho: xp.ndarray) -> xp.ndarray:
         """Evaluate the Matern covariance function at the given lags."""
-        d = xp.sqrt(xp.sum(lags**2, 0))
+        d = safe_norm(lags)
         if self.nu == 0.5:
             return xp.exp(-d / rho)
         if self.nu == 1.5:
@@ -296,13 +297,7 @@ class AnisotropicModel(CovarianceModel):
     ) -> xp.ndarray:
         """Evaluate the anisotropic covariance function obtained by scaling
         and rotating the lags of the base model.
-
-        Exact zero lags are perturbed by a tiny amount so that the transformed
-        norm remains differentiable with respect to eta and phi under
-        automatic differentiation; non-zero lags are left unchanged.
         """
-        zero_lag = xp.all(lags == 0, axis=0)
-        lags = lags + zero_lag * 1e-8
         child_params = params
         lags = xp.swapaxes(lags, 0, -1)
         lags = xp.expand_dims(lags, -1)

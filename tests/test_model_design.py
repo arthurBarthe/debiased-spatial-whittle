@@ -395,3 +395,37 @@ def test_spectral_matern_robust_lag_heuristic():
     # a dimension with no nonzero lag raises a clear error
     with pytest.raises(ValueError):
         model(np.array([[0.0, 0.0], [1.0, -1.0]]))
+
+
+def test_safe_norm_values():
+    from debiased_spatial_whittle.models.base import safe_norm
+
+    lags = np.array([[0.0, 1.0, 2.0], [0.0, 0.5, -1.0]])
+    norms = safe_norm(lags)
+    # zero lag: sqrt(eps) = 1e-12 instead of 0
+    assert_allclose(float(norms[0]), 1e-12, rtol=1e-6)
+    # practical nonzero lags: bit-exact vs plain norm (s + eps rounds to s)
+    plain = np.sqrt(np.sum(lags**2, 0))
+    assert np.array_equal(np.asarray(norms)[1:], np.asarray(plain)[1:])
+
+
+def test_safe_norm_zero_lag_covariance_bias():
+    # zero-lag covariance stays within sqrt(eps)/rho of the unit variance
+    for model in [ExponentialModel(rho=3.0), MaternModel(rho=3.0, nu=1.5)]:
+        value = float(model(np.zeros((2, 1)))[0])
+        assert abs(value - 1.0) < 1e-11
+
+
+def test_anisotropic_jacobian_finite_at_zero_lag_torch():
+    """Under the torch backend, AD gradients at exact zero lag must be finite
+    (regression test for the sqrt-at-zero NaN; requires the safe_norm eps)."""
+    if BackendManager.backend_name != "torch":
+        pytest.skip("torch backend only")
+    import torch
+
+    base = ExponentialModel(rho=3.0)
+    model = AnisotropicModel(base, eta=1.5, phi=0.3)
+    lags = np.array([[0.0, 1.0, 0.0], [0.0, 0.5, 0.0]])
+    jacobian = model.jacobian(lags)
+    for value in jacobian.values():
+        assert bool(torch.all(torch.isfinite(value)))
