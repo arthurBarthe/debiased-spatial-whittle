@@ -255,3 +255,24 @@ def test_variance_of_estimates_sum_model():
 
     # Check that the covariance matrix is symmetric (within numerical tolerance)
     assert_allclose(cov_mat, cov_mat.T, rtol=1e-10, atol=1e-2)
+
+
+def test_covmat_solve_matches_inverse_reference(monkeypatch):
+    """covmat computes the sandwich H^-1 J H^-1 via linear solves; check
+    against the explicit-inverse formula on fixed inputs (jmatrix_sample is
+    stochastic, so monkeypatch it and fisher to deterministic matrices)."""
+    g = RectangularGrid((8, 8))
+    p = Periodogram()
+    ep = ExpectedPeriodogram(g, p)
+    d = DebiasedWhittle(p, ep)
+    e = Estimator(d)
+    model = AmplitudeModel(ExponentialModel(rho=2.0, name="exp"), sigma=1.0, name="amp")
+    param_names = tuple(model.parameter_names)
+
+    fixed_h = np.array([[2.0, 0.3], [0.3, 1.0]])  # SPD
+    fixed_j = np.array([[1.0, 0.2], [0.2, 0.5]])
+    monkeypatch.setattr(d, "jmatrix_sample", lambda *args, **kwargs: fixed_j)
+    monkeypatch.setattr(d, "fisher", lambda *args, **kwargs: fixed_h)
+
+    expected = np.linalg.inv(fixed_h) @ fixed_j @ np.linalg.inv(fixed_h)
+    assert_allclose(e.covmat(model, param_names=param_names), expected, rtol=1e-10)
