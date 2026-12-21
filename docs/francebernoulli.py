@@ -15,7 +15,7 @@ from debiased_spatial_whittle.api import (
     SamplerOnRectangularGrid,
     SquaredExponentialModel,
 )
-from debiased_spatial_whittle.grids.old import ImgGrid
+from debiased_spatial_whittle.utils import france_mask
 
 
 shape = (620, 620)
@@ -25,7 +25,7 @@ model = SquaredExponentialModel(rho=16)
 p_obs = 0.9
 mask_bernoulli = rand(*shape) <= p_obs
 
-mask_france = ImgGrid(shape).get_new() * mask_bernoulli
+mask_france = france_mask(shape) * mask_bernoulli
 print(f"Number of observations: {xp.sum(mask_france)}")
 grid_france = RectangularGrid(shape, mask=mask_france)
 sampler = SamplerOnRectangularGrid(model, grid_france)

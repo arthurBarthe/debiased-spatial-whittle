@@ -8,7 +8,6 @@ from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.inference.periodogram import (
     Periodogram,
     ExpectedPeriodogram,
-    compute_ep_old,
 )
 from debiased_spatial_whittle.inference.multivariate_periodogram import (
     Periodogram as PeriodogramMulti,
@@ -18,7 +17,6 @@ from debiased_spatial_whittle.inference.likelihood import (
     Estimator,
     MultivariateDebiasedWhittle,
 )
-from debiased_spatial_whittle.inference.old import whittle, periodogram
 from debiased_spatial_whittle.sampling.simulation import (
     SamplerOnRectangularGrid,
     MultivariateSamplerOnRectangularGrid,
@@ -29,33 +27,6 @@ from debiased_spatial_whittle.models.univariate import (
     AmplitudeModel,
 )
 from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
-from debiased_spatial_whittle.models.old import exp_cov
-
-
-def test_oop():
-    """
-    This test verifies that the oop implementation gives the same debiased whittle likelihood as the old
-    implementation.
-    :return:
-    """
-    rho = 10
-    rho_lkh = 15
-    g = RectangularGrid((256, 256))
-    p = Periodogram()
-    ep = ExpectedPeriodogram(g, p)
-    d = DebiasedWhittle(p, ep)
-    model = ExponentialModel(rho=rho)
-    sampler = SamplerOnRectangularGrid(model, g)
-    z = sampler()
-    model.unfreeze()
-    model.rho = rho_lkh
-    lkh_oop = d(z, model)
-    # old version
-    g = np.ones((256, 256))
-    cov_func = lambda x: exp_cov(x, rho_lkh)
-    e_per = compute_ep_old(cov_func, g)
-    lkh_old = whittle(periodogram(z.values, g), e_per).item()
-    assert lkh_old == lkh_oop
 
 
 def test_model_array():

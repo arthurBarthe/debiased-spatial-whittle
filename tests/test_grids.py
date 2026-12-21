@@ -11,6 +11,6 @@ def test_covariance_matrix():
 
 
 def test_france_img():
-    from debiased_spatial_whittle.grids.old import ImgGrid
+    from debiased_spatial_whittle.utils import france_mask
 
-    mask_france = ImgGrid((64, 64)).get_new()
+    mask_france = france_mask((64, 64))

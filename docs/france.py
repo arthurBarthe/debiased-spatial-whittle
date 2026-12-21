@@ -21,7 +21,7 @@ from debiased_spatial_whittle.api import (
     SamplerOnRectangularGrid,
 )
 
-from debiased_spatial_whittle.grids.old import ImgGrid
+from debiased_spatial_whittle.utils import france_mask
 from debiased_spatial_whittle.sampling.samples import FourierValues
 
 # Import the goodness-of-fit tools and HTML display helpers
@@ -45,7 +45,7 @@ model
 # Define the sampling grid with the mask of France and create a sampler
 
 shape = (512, 512)
-mask_france = ImgGrid(shape).get_new()
+mask_france = france_mask(shape)
 grid_france = RectangularGrid(shape, mask=mask_france)
 sampler = SamplerOnRectangularGrid(model, grid_france)
 

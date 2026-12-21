@@ -6,10 +6,7 @@ randn = BackendManager.get_randn()
 zeros = BackendManager.get_zeros()
 assert_allclose = BackendManager.get_assert_allclose()
 
-from debiased_spatial_whittle.models.old import exp_cov
-from debiased_spatial_whittle.sampling.old import sim_circ_embedding
-from debiased_spatial_whittle.inference.periodogram import autocov, compute_ep_old
-from debiased_spatial_whittle.inference.old import periodogram
+from debiased_spatial_whittle.inference.periodogram import autocov
 from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.inference.periodogram import (
     Periodogram,
@@ -22,17 +19,6 @@ from debiased_spatial_whittle.models.univariate import (
     AmplitudeModel,
 )
 from debiased_spatial_whittle.inference.confidence import CovarianceFFT
-
-
-def test_non_negative():
-    """
-    This test verifies that the expected periodogram is non-negative.
-    """
-    m, n = 128, 64
-    cov_func = lambda lags: exp_cov(lags, rho=10.0)
-    z = sim_circ_embedding(cov_func, (m, n))[0]
-    e_per = compute_ep_old(cov_func, np.ones_like(z))
-    assert np.all(e_per >= 0)
 
 
 def test_autocov_1():
@@ -100,21 +86,6 @@ def test_compare_to_mean_taper():
     e_per = expected_periodogram(model)
     print(mean_per / e_per)
     assert_allclose(mean_per, e_per, rtol=0.05, atol=0.01)
-
-
-def test_compare_to_mean2():
-    m, n = 8, 8
-    cov_func = lambda lags: exp_cov(lags, rho=2.0, sigma=2)
-    mean_per = np.zeros((m, n))
-    grid = np.ones((m, n))
-    n_samples = 10000
-    for i in range(n_samples):
-        z, _ = sim_circ_embedding(cov_func, (m, n))
-        per = periodogram(z, grid)
-        mean_per = i / (i + 1) * mean_per + 1 / (i + 1) * per
-    e_per = compute_ep_old(cov_func, grid)
-    print(mean_per / e_per)
-    assert_allclose(mean_per, e_per, rtol=0.1, atol=0.01)
 
 
 def test_compare_to_mean_3d():
@@ -197,40 +168,6 @@ def test_separable_expected_periodogram():
     ep2 = SeparableExpectedPeriodogram(g, p)
     assert_allclose(ep1(model), ep2(model))
 """
-
-
-def test_periodogram_oop():
-    """
-    This test checks that the periodogram in the OOP implementation is the same as the one in the non-oop implementation
-    :return:
-    """
-    g = RectangularGrid((64, 64))
-    p_op = Periodogram()
-    model = ExponentialModel()
-    model.rho = 10
-    sampler = SamplerOnRectangularGrid(model, g)
-    z = sampler()
-    p = p_op(z)
-    p2 = periodogram(z.values, np.ones_like(z.values))
-    assert_allclose(p, p2)
-
-
-def test_expected_periodogram_oop():
-    """
-    This test checks that the expected periodogram in the OOP implementation is the same as the one in the non-oop
-    implementation.
-    :return:
-    """
-    g = RectangularGrid((64, 64))
-    p = Periodogram()
-    ep_op = ExpectedPeriodogram(g, p)
-    model = ExponentialModel()
-    model.rho = 10
-    ep_oop = ep_op(model)
-    # old version
-    cov_func = lambda x: exp_cov(x, 10)
-    ep_old = compute_ep_old(cov_func, np.ones((64, 64)))
-    assert_allclose(ep_old, ep_oop, rtol=1e-2, atol=1e-2)
 
 
 def test_gradient_expected_periodogram():
