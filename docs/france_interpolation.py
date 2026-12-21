@@ -15,6 +15,7 @@ BackendManager.set_backend("numpy")
 # Import the tools of the package used in this example
 
 from debiased_spatial_whittle.api import (
+    ExactGP,
     AmplitudeModel,
     DebiasedWhittle,
     Estimator,
@@ -133,7 +134,7 @@ x_pred = np.stack((xs_pred, ys_pred), -1)
 
 # Predict the field in the missing region
 
-y_pred = model_est.predict(x_obs, z_obs[mask_france].reshape(-1, 1), x_pred)
+y_pred = ExactGP(model_est).predict(x_obs, z_obs[mask_france].reshape(-1, 1), x_pred)
 
 
 # Fill in the missing region and display the mapped sample

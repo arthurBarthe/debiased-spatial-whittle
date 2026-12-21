@@ -8,7 +8,6 @@ from debiased_spatial_whittle.backend import BackendManager
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen
 
 xp = BackendManager.get_backend()
-solve = BackendManager.get_solve()
 
 from copy import deepcopy
 
@@ -704,49 +703,16 @@ class CovarianceModel(ModelInterface, Freezable):
         x_pred: xp.ndarray,
         return_variance: bool = False,
     ):
-        """
-        Compute conditional mean at a set of locations x_pred given values y_obs observed at x_obs.
+        """Compute conditional mean at x_pred given values y_obs observed at x_obs.
 
-        Parameters
-        ----------
-        x_obs
-            shape (n_obs, d), array of locations where observations are made
-        y_obs
-            shape (n_obs, 1), observed values
-        x_pred
-            shape (n_pred, d), array of locations where predicted values are requested
-        return_variance
-            If True, also return the prediction variance. Not implemented yet,
-            raises NotImplementedError.
-
-        Returns
-        -------
-        y_pred
-            shape (n_pred, 1), array of predicted values
+        Delegates to :class:`~debiased_spatial_whittle.inference.prediction.ExactGP`;
+        kept for backward compatibility.
         """
         if return_variance:
             raise NotImplementedError("return_variance is not implemented yet.")
-        x_obs = xp.expand_dims(x_obs, 1)
-        # x_obs (n_obs, 1, d)
-        lags_xx = x_obs - xp.transpose(x_obs, (1, 0, 2))
-        # lags_xx (n_obs, n_obs, d)
+        from debiased_spatial_whittle.inference.prediction import ExactGP
 
-        cov_mat_xx = self(xp.transpose(lags_xx, (2, 0, 1)))
-        # cov_mat_xx (n_obs, n_obs)
-
-        x_pred = xp.expand_dims(x_pred, 1)
-        # x_pred (n_pred, 1, d)
-
-        lags_yx = x_pred - xp.transpose(x_obs, (1, 0, 2))
-        # lags_yx (n_pred, n_obs, d)
-
-        sigma_yx = self(xp.transpose(lags_yx, (2, 0, 1)))
-        # sigma_yx (n_pred, n_obs)
-
-        weights = xp.transpose(solve(xp.transpose(cov_mat_xx), xp.transpose(sigma_yx)))
-        # weights (n_pred, n_obs)
-        y_pred = xp.matmul(weights, y_obs)
-        return y_pred
+        return ExactGP(self).predict(x_obs, y_obs, x_pred)
 
 
 class LeafCovarianceModel(CovarianceModel):

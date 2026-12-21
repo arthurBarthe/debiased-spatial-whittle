@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 
 from debiased_spatial_whittle.api import (
     DualRemoteSensingModel,
+    ExactGPbivariate,
     Estimator,
     ExpectedPeriodogram,
     MultivariateDebiasedWhittle,
@@ -75,7 +76,7 @@ xs = np.stack(np.mgrid[:64, :64], -1).reshape(-1, 2)
 
 # Predict the field using both sensor measurements
 
-ys = model_est.predict(
+ys = ExactGPbivariate(model_est).predict(
     (xs, xs), (s.values[..., 0].reshape((-1, 1)), s.values[..., 1].reshape((-1, 1))), xs
 )
 ys = ys.reshape((64, 64))

@@ -8,6 +8,7 @@ of a sampling grid and covariance model.
 - [Multivariate periodogram](inference/multivariate_periodogram.md)
 - [Debiased Whittle likelihood](inference/likelihood.md)
 - [Least squares](inference/least_squares.md)
+- [Prediction](inference/prediction.md)
 - [Diagnostics](inference/diagnostics.md)
 - [Periodogram tapers](inference/tapers.md)
 - [Stochastic gradient descent](inference/sgd_whittle.md)

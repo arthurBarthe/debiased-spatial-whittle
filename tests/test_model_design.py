@@ -5,6 +5,12 @@ from debiased_spatial_whittle.backend import BackendManager
 np = BackendManager.get_backend()
 assert_allclose = BackendManager.get_assert_allclose()
 
+from debiased_spatial_whittle.inference.prediction import (
+    BivariatePredictor,
+    ExactGP,
+    ExactGPbivariate,
+    UnivariatePredictor,
+)
 from debiased_spatial_whittle.models.base import (
     ModelParameter,
     TransformedModel,
@@ -158,7 +164,7 @@ def test_predict_return_variance_not_implemented():
         model.predict(x_obs, y_obs, x_pred, return_variance=True)
 
 
-def test_predict_matches_explicit_inverse():
+def test_exact_gp_matches_explicit_inverse():
     model = AmplitudeModel(ExponentialModel(rho=3.0), sigma=2.0)
     x_obs = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
     y_obs = np.array([[1.0], [2.0], [3.0], [4.0]])
@@ -172,7 +178,108 @@ def test_predict_matches_explicit_inverse():
     sigma_yx = model(np.transpose(lags_yx, (2, 0, 1)))
     reference = np.matmul(np.dot(sigma_yx, np.linalg.inv(cov_mat_xx)), y_obs)
 
-    assert_allclose(model.predict(x_obs, y_obs, x_pred), reference, rtol=1e-10)
+    assert_allclose(ExactGP(model).predict(x_obs, y_obs, x_pred), reference, rtol=1e-10)
+
+
+def test_predict_delegates_to_exact_gp():
+    model = AmplitudeModel(ExponentialModel(rho=3.0), sigma=2.0)
+    x_obs = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+    y_obs = np.array([[1.0], [2.0], [3.0]])
+    x_pred = np.array([[0.5, 0.5]])
+    assert_allclose(
+        model.predict(x_obs, y_obs, x_pred),
+        ExactGP(model).predict(x_obs, y_obs, x_pred),
+    )
+
+
+def test_predictor_interfaces():
+    model = AmplitudeModel(ExponentialModel(rho=3.0), sigma=2.0)
+    assert isinstance(ExactGP(model), UnivariatePredictor)
+
+    from debiased_spatial_whittle.models.dual_remote_sensing import (
+        DualRemoteSensingModel,
+    )
+    from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
+
+    drs_model = DualRemoteSensingModel(SquaredExponentialModel(rho=5.0))
+    assert isinstance(ExactGPbivariate(drs_model), BivariatePredictor)
+
+
+def _drs_model():
+    from debiased_spatial_whittle.models.dual_remote_sensing import (
+        DualRemoteSensingModel,
+    )
+    from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
+
+    return DualRemoteSensingModel(
+        SquaredExponentialModel(rho=5.0), sigma1=0.1, sigma2=0.2
+    )
+
+
+def test_exact_gp_bivariate_matches_explicit_inverse():
+    model = _drs_model()
+    x_obs1 = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+    x_obs2 = np.array([[0.5, 0.5], [1.5, 0.5]])
+    y_obs1 = np.array([[1.0], [2.0], [3.0]])
+    y_obs2 = np.array([[4.0], [5.0]])
+    x_pred = np.array([[0.5, 0.5], [2.0, 2.0]])
+
+    def lags(a, b):
+        a_e = np.expand_dims(a, 1)
+        b_e = np.expand_dims(b, 1)
+        return np.transpose(a_e - np.transpose(b_e, (1, 0, 2)), (2, 0, 1))
+
+    cov_x1x1 = model.compute11(lags(x_obs1, x_obs1))
+    cov_x2x2 = model.compute22(lags(x_obs2, x_obs2))
+    cov_x1x2 = model.base_model(lags(x_obs1, x_obs2))
+    cov_mat_xx = np.concatenate(
+        (
+            np.concatenate((cov_x1x1, cov_x1x2), 1),
+            np.concatenate((np.transpose(cov_x1x2), cov_x2x2), 1),
+        ),
+        0,
+    )
+    sigma_yx = np.concatenate(
+        (
+            model.base_model(lags(x_pred, x_obs1)),
+            model.base_model(lags(x_pred, x_obs2)),
+        ),
+        1,
+    )
+    y_obs = np.concatenate((y_obs1, y_obs2), 0)
+    reference = np.matmul(np.dot(sigma_yx, np.linalg.inv(cov_mat_xx)), y_obs)
+
+    assert_allclose(
+        ExactGPbivariate(model).predict((x_obs1, x_obs2), (y_obs1, y_obs2), x_pred),
+        reference,
+        rtol=1e-10,
+    )
+
+
+def test_drs_predict_delegates_to_exact_gp_bivariate():
+    model = _drs_model()
+    x_obs1 = np.array([[0.0, 0.0], [1.0, 0.0]])
+    x_obs2 = np.array([[0.5, 0.5]])
+    y_obs1 = np.array([[1.0], [2.0]])
+    y_obs2 = np.array([[3.0]])
+    x_pred = np.array([[0.5, 0.5]])
+    assert_allclose(
+        model.predict((x_obs1, x_obs2), (y_obs1, y_obs2), x_pred),
+        ExactGPbivariate(model).predict((x_obs1, x_obs2), (y_obs1, y_obs2), x_pred),
+    )
+
+
+def test_drs_predict_unimplemented_arguments():
+    model = _drs_model()
+    x_obs1 = np.array([[0.0, 0.0]])
+    x_obs2 = np.array([[0.5, 0.5]])
+    y_obs1 = np.array([[1.0]])
+    y_obs2 = np.array([[2.0]])
+    x_pred = np.array([[0.5, 0.5]])
+    with pytest.raises(NotImplementedError):
+        model.predict((x_obs1, x_obs2), (y_obs1, y_obs2), x_pred, return_variance=True)
+    with pytest.raises(NotImplementedError):
+        model.predict((x_obs1, x_obs2), (y_obs1, y_obs2), x_pred, full_model=model)
 
 
 def _bivariate_nugget(nugget0=0.1, nugget1=0.2, nugget_cor=0.0):
