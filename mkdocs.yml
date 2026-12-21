@@ -62,6 +62,11 @@ nav:
   - 'Getting started':
       - Installation: install.md
       - Backend selection: backend.md
+  - 'User Guide':
+      - Overview: user_guide/index.md
+      - Grids: user_guide/grids.md
+      - Covariance models: user_guide/covariance_models.md
+      - Debiased Whittle inference: user_guide/inference.md
   - 'Example notebooks':
       - France: france.py
       - Circle: circle.py
