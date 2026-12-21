@@ -85,6 +85,19 @@ nav:
           - Dual remote sensing: models/dual_remote_sensing.md
           - Tapered covariance: models/tapered.md
           - Covariance tapers: models/tapers.md
-      - sampling: sampling.md
-      - inference: estimation.md
+      - sampling:
+          - Overview: sampling.md
+          - Simulation: sampling/simulation.md
+          - Samples: sampling/samples.md
+      - inference:
+          - Overview: inference.md
+          - Periodogram: inference/periodogram.md
+          - Multivariate periodogram: inference/multivariate_periodogram.md
+          - Debiased Whittle likelihood: inference/likelihood.md
+          - Least squares: inference/least_squares.md
+          - Diagnostics: inference/diagnostics.md
+          - Periodogram tapers: inference/tapers.md
+          - Stochastic gradient descent: inference/sgd_whittle.md
+          - Confidence intervals: inference/confidence.md
+          - Hypothesis tests: inference/hypothesis_tests.md
   - Contributing: contribute.md
