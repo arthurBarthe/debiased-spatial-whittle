@@ -10,6 +10,7 @@ from debiased_spatial_whittle.inference.likelihood import (
     MultivariateDebiasedWhittle,
     Estimator,
 )
+from debiased_spatial_whittle.sampling.samples import SampleOnRectangularGrid
 from typing import Union
 from collections import namedtuple
 
@@ -112,6 +113,10 @@ class FixedParametersHT:
         level: float, default=0.05
             Significance level of the test.
         """
+        if isinstance(z, SampleOnRectangularGrid):
+            n_points = xp.prod(xp.array(z.grid.n))
+        else:
+            n_points = xp.prod(xp.array(z.shape))
         params = self.full_model.free_parameter_names
         with TemporaryModel(self.full_model, dict()) as full_model:
             self.estimator(full_model, z)
@@ -123,17 +128,14 @@ class FixedParametersHT:
             h_null = self.likelihood.fisher(null_model, params_null)
             h_full = self.likelihood.fisher(null_model, params)
             j_full = self.likelihood.jmatrix_sample(null_model, params)
-        lkh_ratio = -(lkh_full - lkh_null) * z.shape[0] * z.shape[1]
+        lkh_ratio = -(lkh_full - lkh_null) * n_points
         h_full_inv = inv(h_full)
         h_null_inv = xp.pad(inv(h_null), ((1, 0), (1, 0)))
-        w_matrix = (
-            z.shape[0] * z.shape[1] / 2 * xp.matmul(j_full, -h_null_inv + h_full_inv)
-        )
+        w_matrix = n_points / 2 * xp.matmul(j_full, -h_null_inv + h_full_inv)
         eigenvalues = eig(w_matrix)[0]
         sample_dist = self._sample_generalized_chi_squared(eigenvalues)
-        test = lkh_ratio < xp.quantile(sample_dist, 1 - level)
+        test = lkh_ratio > xp.quantile(sample_dist, 1 - level)
         p_value = xp.mean(lkh_ratio <= sample_dist)
-        print(test)
         return HypothesisTestResult(
             lkh_ratio, xp.max(xp.abs(eigenvalues)), p_value, test
         )
