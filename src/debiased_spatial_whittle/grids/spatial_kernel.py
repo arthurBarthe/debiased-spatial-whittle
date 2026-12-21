@@ -6,6 +6,7 @@ from typing import Tuple
 fftn, ifftn = BackendManager.get_fft_methods()
 arange = BackendManager.get_arange()
 
+
 def spatial_kernel(
     g: xp.ndarray, m: Tuple[int, int] = (0, 0), n_spatial_dim: int = None
 ) -> xp.ndarray:
@@ -83,5 +84,5 @@ def spatial_kernel(
     f = fftn(g, two_n) * xp.conj(fftn(g2, two_n))
     cg = ifftn(f)
     # TODO check normalization is consistent
-    cg /= xp.sum(g ** 2)
+    cg /= xp.sum(g**2)
     return cg

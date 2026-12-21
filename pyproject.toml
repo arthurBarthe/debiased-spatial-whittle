@@ -1,54 +1,62 @@
-[tool.poetry]
+[project]
 name = "debiased-spatial-whittle"
 version = "3.0.0"
 description = "Spatial Debiased Whittle likelihood for fast inference of spatio-temporal covariance models from gridded data"
 readme = "README.md"
-authors = ["arthur <ahw795@qmul.ac.uk>"]
-include = ["france.jpg"]
-homepage = "http://arthurpgb.pythonanywhere.com/sdw"
+authors = [
+    {name = "arthur", email = "ahw795@qmul.ac.uk"}
+]
+requires-python = ">=3.10, <4.0"
 keywords = ["random fields", "statistics", "whittle", "spatial", "matern", "kriging", "interpolation"]
+classifiers = []
+dependencies = [
+    "numpy>=1.21.5,<2.0.0",
+    "matplotlib>=3.7.0,<4.0.0",
+    "scipy>=1.7.3,<2.0.0",
+    "progressbar2>=4.2.0,<5.0.0",
+    "param>=2.1.1,<3.0.0",
+    "autograd>=1.5,<2.0.0",
+    "seaborn>=0.12.2,<1.0.0",
+    "pytest-cov>=6.2.1,<7.0.0",
+    "rich>=15.0.0,<16.0.0",
+    "plotly>=6.8.0,<7.0.0",
+    "ipywidgets>=8.1.9,<9.0.0",
+    "ipympl>=0.10.0,<0.11.0",
+]
 
-[tool.poetry.dependencies]
-python = ">=3.10, <4.0"
-numpy = "^1.21.5"
-matplotlib = "^3.7.0"
-scipy = "^1.7.3"
-progressbar2 = "^4.2.0"
-param = "^2.1.1"
+[project.optional-dependencies]
+gpu12 = [
+    "cupy-cuda12x>=13.0.0,<14.0.0",
+    "torch==2.2.2",
+]
+gpu11 = [
+    "cupy-cuda11x",
+    "torch==2.2.2",
+]
 
-autograd = "^1.5"
-seaborn = "^0.12.2"
+[project.urls]
+homepage = "http://arthurpgb.pythonanywhere.com/sdw"
 
-cupy-cuda12x = {version="^13.0.0", optional= true}
-cupy-cuda11x = {version="*", optional= true}
-torch = {version="2.2.2", optional=true}
-pytest-cov = "^6.2.1"
-rich = "^15.0.0"
-plotly = "^6.8.0"
-ipywidgets = "^8.1.9"
-ipympl = "^0.10.0"
-
-[tool.poetry.extras]
-gpu12 = ["cupy-cuda12x", "torch"]
-gpu11 = ["cupy-cuda11x", "torch"]
+[dependency-groups]
+dev = [
+    "pytest>=7.3.1,<8.0.0",
+    "ruff>=0.8.2,<0.9.0",
+    "pre-commit>=4.0.1,<5.0.0",
+    "mkdocs",
+    "mkdocs-material",
+    "mkdocs-jupyter",
+    "zensical>=0.1.7; python_version >= '3.11'",
+    "mkdocstrings>=1.0; python_version >= '3.11'",
+    "mkdocstrings-python>=2.0; python_version >= '3.11'",
+]
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/debiased_spatial_whittle"]
 
 [tool.pdoc]
 show_inherited_members = true
 show_special_methods = true
-
-[dependency-groups]
-dev = [
-    "pytest (>=7.3.1,<8.0)",
-    "ruff (>=0.8.2,<0.9.0)",
-    "pre-commit (>=4.0.1,<5.0.0)",
-    "mkdocs",
-    "mkdocs-material",
-    "mkdocs-jupyter",
-    "zensical (>=0.1.7) ; python_version >= '3.11'",
-    "mkdocstrings (>=1.0) ; python_version >= '3.11'",
-    "mkdocstrings-python (>=2.0) ; python_version >= '3.11'",
-]
