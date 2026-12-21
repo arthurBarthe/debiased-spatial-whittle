@@ -8,7 +8,7 @@ from debiased_spatial_whittle.backend import BackendManager
 from debiased_spatial_whittle.caching import Freezable, ban_if_frozen, lru_cache_frozen
 
 if TYPE_CHECKING:
-    from debiased_spatial_whittle.inference.tapers import Taper
+    from debiased_spatial_whittle.inference.windows import Window
     from debiased_spatial_whittle.models.base import CovarianceModel
 
 xp = BackendManager.get_backend()
@@ -273,14 +273,14 @@ class RectangularGrid(Freezable):
         return xp.stack(lags)
 
     @lru_cache_frozen
-    def spatial_kernel(self, taper: Taper):
+    def spatial_kernel(self, taper: Window):
         """
         Compute the spatial kernel from the grid's mask and the taper values.
 
         Parameters
         ----------
         taper
-            Taper applied to observations
+            Window applied to observations
 
         Returns
         -------

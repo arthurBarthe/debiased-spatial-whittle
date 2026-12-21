@@ -28,7 +28,7 @@ from debiased_spatial_whittle.models.univariate import (
     SquaredExponentialModel,
     AmplitudeModel,
 )
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
 from debiased_spatial_whittle.models.old import exp_cov
 
 
@@ -119,7 +119,7 @@ def test_whittle_grad_multi():
     p = PeriodogramMulti()
     ep_op = ExpectedPeriodogram(g, p)
     model = ExponentialModel(rho=3)
-    bvm = BivariateUniformCorrelation(model)
+    bvm = BivariateUniformCorrelationModel(model)
     bvm.r = 0.3
     bvm.f = 1.5
     sampler = MultivariateSamplerOnRectangularGrid(bvm, g, p=2)
@@ -127,7 +127,7 @@ def test_whittle_grad_multi():
     dbw = MultivariateDebiasedWhittle(p, ep_op)
     epsilon = 1e-8
 
-    # Get parameter name for r (first parameter of BivariateUniformCorrelation)
+    # Get parameter name for r (first parameter of BivariateUniformCorrelationModel)
     param_name = bvm.parameter_names[0]
     param_names = (param_name,)
 
@@ -174,7 +174,7 @@ def test_fisher_multivariate():
     model = SquaredExponentialModel()
     model.rho = 3
     model.nugget = 0.2
-    bvm = BivariateUniformCorrelation(model)
+    bvm = BivariateUniformCorrelationModel(model)
     bvm.r = 0.3
     bvm.f = 1.5
     dbw = MultivariateDebiasedWhittle(p, ep_op)
@@ -239,7 +239,7 @@ def test_jmatrix_sample_multivariate():
     model = ExponentialModel()
     model.rho = 3
     model.nugget = 0.2
-    bvm = BivariateUniformCorrelation(model)
+    bvm = BivariateUniformCorrelationModel(model)
     bvm.r = 0.3
     bvm.f = 1.5
     dbw = MultivariateDebiasedWhittle(p, ep_op)

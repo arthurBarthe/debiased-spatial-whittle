@@ -17,7 +17,7 @@ BackendManager.set_backend("numpy")
 # Import the tools of the package used in this example
 
 from debiased_spatial_whittle.api import (
-    BivariateUniformCorrelation,
+    BivariateUniformCorrelationModel,
     ExpectedPeriodogram,
     MultivariateDebiasedWhittle,
     MultivariatePeriodogram,
@@ -42,7 +42,7 @@ g = RectangularGrid(shape, mask=mask, nvars=2)
 # Define the true model with a correlation of 0.5 between the two components and display it
 
 m = SquaredExponentialModel(rho=12.0)
-bvm = BivariateUniformCorrelation(m, r=0.5, f=1.9)
+bvm = BivariateUniformCorrelationModel(m, r=0.5, f=1.9)
 bvm
 
 # ##Sample generation

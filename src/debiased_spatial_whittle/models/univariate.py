@@ -1,7 +1,7 @@
 import numpy
 from debiased_spatial_whittle.models.base import (
     CovarianceModel,
-    BaseCovarianceModel,
+    LeafCovarianceModel,
     ModelParameter,
 )
 from debiased_spatial_whittle.backend import BackendManager
@@ -10,7 +10,7 @@ from debiased_spatial_whittle.backend import BackendManager
 xp = BackendManager.get_backend()
 
 
-class ExponentialModel(BaseCovarianceModel):
+class ExponentialModel(LeafCovarianceModel):
     """
     Implements the unit-variance Exponential covariance model (Matern with nu = 1/2).
 
@@ -48,7 +48,7 @@ class ExponentialModel(BaseCovarianceModel):
         return xp.exp(-d)
 
 
-class SquaredExponentialModel(BaseCovarianceModel):
+class SquaredExponentialModel(LeafCovarianceModel):
     """
     Implements the unit-variance Squared Exponential covariance model, or Gaussian covariance model.
 
@@ -80,13 +80,13 @@ class SquaredExponentialModel(BaseCovarianceModel):
         return xp.exp(-d)
 
 
-class MaternModel(BaseCovarianceModel):
+class MaternModel(LeafCovarianceModel):
     """
     Implements the unit-variance Matern covariance model.
 
     The variance is 1; use AmplitudeModel to scale the covariance.
     Closed forms are available for nu in {1/2, 3/2, 5/2}; for other values
-    of nu, use SpectralMatern.
+    of nu, use SpectralMaternModel.
 
     The smoothness parameter nu is structural: it is fixed at construction
     and is not an optimizable model parameter, since the closed form is
@@ -115,12 +115,12 @@ class MaternModel(BaseCovarianceModel):
     def __init__(self, rho=None, nu=None, name=None):
         if nu is None:
             raise ValueError(
-                f"nu must be one of {self._NUS}; for other values use SpectralMatern."
+                f"nu must be one of {self._NUS}; for other values use SpectralMaternModel."
             )
         match = [n for n in self._NUS if abs(float(nu) - n) < 1e-8]
         if not match:
             raise ValueError(
-                f"nu must be one of {self._NUS}; for other values use SpectralMatern."
+                f"nu must be one of {self._NUS}; for other values use SpectralMaternModel."
             )
         super().__init__(rho, name=name)
         self.nu = match[0]
@@ -169,7 +169,7 @@ class Matern52Model(MaternModel):
         super().__init__(rho, nu=2.5, name=name)
 
 
-class RationalQuadraticModel(BaseCovarianceModel):
+class RationalQuadraticModel(LeafCovarianceModel):
     """
     Implements the unit-variance Rational Quadratic Covariance Kernel.
 

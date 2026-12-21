@@ -286,10 +286,10 @@ class MultivariateDebiasedWhittle:
         >>> _ = torch.manual_seed(0)
         >>> from debiased_spatial_whittle.grids.base import RectangularGrid
         >>> from debiased_spatial_whittle.models.univariate import ExponentialModel, AmplitudeModel
-        >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+        >>> from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
         >>> from debiased_spatial_whittle.inference.multivariate_periodogram import Periodogram
         >>> model = AmplitudeModel(ExponentialModel(rho=torch.tensor(12.)), sigma=torch.tensor(4.))
-        >>> model = BivariateUniformCorrelation(model, r=0.2, f=1.3)
+        >>> model = BivariateUniformCorrelationModel(model, r=0.2, f=1.3)
         >>> periodogram = Periodogram()
         >>> grid = RectangularGrid((67, 192), nvars=2)
         >>> ep = ExpectedPeriodogram(grid, periodogram)
@@ -794,9 +794,9 @@ class Estimator:
         else:
             opt_func = func
 
-        bounds = model.free_parameter_bounds_to_list_deep()
+        bounds = model.free_parameter_bounds_to_list()
         # np.to_cpu ensures conversion to numpy array, necessary for the optimizer
-        x0 = xp.to_cpu(model.free_parameter_values_to_array_deep())
+        x0 = xp.to_cpu(model.free_parameter_values_to_array())
 
         if self.method in (
             "shgo",

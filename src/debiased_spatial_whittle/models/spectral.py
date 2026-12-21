@@ -1,5 +1,5 @@
 from debiased_spatial_whittle.backend import BackendManager
-from debiased_spatial_whittle.models.base import BaseCovarianceModel, ModelParameter
+from debiased_spatial_whittle.models.base import LeafCovarianceModel, ModelParameter
 from abc import ABCMeta, abstractmethod
 
 xp = BackendManager.get_backend()
@@ -8,7 +8,7 @@ arange = BackendManager.get_arange()
 gamma = BackendManager.get_gamma()
 
 
-class SpectralModel(BaseCovarianceModel):
+class SpectralModel(LeafCovarianceModel):
     """
     Base class to define a covariance model from a spectral density function.
     """
@@ -117,7 +117,7 @@ class SpectralModel(BaseCovarianceModel):
         return out
 
 
-class SpectralMatern(SpectralModel):
+class SpectralMaternModel(SpectralModel):
     """
     Implement a spectral domain version of the Matern, which is approximate but much more efficient than the
     spatial domain version for non half integer values of the slope parameter.
@@ -163,3 +163,6 @@ class SpectralMatern(SpectralModel):
 
     def _gradient(self, x: xp.ndarray):
         raise NotImplementedError()
+
+
+SpectralMatern = SpectralMaternModel

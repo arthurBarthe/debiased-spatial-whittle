@@ -8,7 +8,7 @@ xp = BackendManager.get_backend()
 inv = BackendManager.get_inv()
 
 
-class DualRemoteSensing(CovarianceModel):
+class DualRemoteSensingModel(CovarianceModel):
     """
     Class for the covariance model corresponding to a univariate field measured via two channels.
 
@@ -30,7 +30,7 @@ class DualRemoteSensing(CovarianceModel):
     --------
     >>> from debiased_spatial_whittle.models.univariate import SquaredExponentialModel
     >>> latent_model = SquaredExponentialModel(rho=5.0)
-    >>> model = DualRemoteSensing(latent_model, sigma1=0.1, sigma2=0.2)
+    >>> model = DualRemoteSensingModel(latent_model, sigma1=0.1, sigma2=0.2)
     """
 
     sigma1 = ModelParameter(
@@ -175,3 +175,6 @@ class DualRemoteSensing(CovarianceModel):
         # weights (n_pred, 2 * n_obs)
         y_pred = xp.matmul(weights, xp.concatenate((y_obs1, y_obs2), 0))
         return y_pred
+
+
+DualRemoteSensing = DualRemoteSensingModel

@@ -10,7 +10,7 @@ from debiased_spatial_whittle.models.univariate import (
     Matern32Model,
     AmplitudeModel,
 )
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
 
 rand = BackendManager.get_rand()
 
@@ -106,7 +106,7 @@ def test_gradient_bivariate():
     """
     g = RectangularGrid((32, 32), nvars=2)
     model = SquaredExponentialModel(rho=3.0)
-    bvm = BivariateUniformCorrelation(model, r=0.2, f=0.1)
+    bvm = BivariateUniformCorrelationModel(model, r=0.2, f=0.1)
     lags = g.lags_unique
     param_name = f"{bvm.name}_r"
     jac = bvm.jacobian(lags, param_names=(param_name,))
@@ -165,12 +165,12 @@ def test_cov_mat_x1_x2_2():
 
 def test_duplicate_model_names_raise():
     import pytest
-    from debiased_spatial_whittle.models.base import SumModel
+    from debiased_spatial_whittle.models.base import SumCovarianceModel
 
     m1 = ExponentialModel(rho=10, name="exp")
     m2 = Matern32Model(rho=15, name="exp")
     with pytest.raises(ValueError):
-        SumModel(m1, m2)
+        SumCovarianceModel(m1, m2)
 
     # two models without an explicit name fall back to their class names
     with pytest.raises(ValueError):
@@ -178,11 +178,11 @@ def test_duplicate_model_names_raise():
 
 
 def test_distinct_model_names_ok():
-    from debiased_spatial_whittle.models.base import SumModel
+    from debiased_spatial_whittle.models.base import SumCovarianceModel
 
     m1 = ExponentialModel(rho=10, name="exp1")
     m2 = Matern32Model(rho=15, name="matern")
-    model = SumModel(m1, m2)
+    model = SumCovarianceModel(m1, m2)
     assert model.parameter_names == [
         "exp1_rho",
         "matern_rho",
@@ -191,13 +191,15 @@ def test_distinct_model_names_ok():
 
 def test_duplicate_model_name_with_parent_raises():
     import pytest
-    from debiased_spatial_whittle.models.base import SumModel
-    from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+    from debiased_spatial_whittle.models.base import SumCovarianceModel
+    from debiased_spatial_whittle.models.bivariate import (
+        BivariateUniformCorrelationModel,
+    )
 
     m1 = ExponentialModel(rho=10, name="exp")
     m2 = Matern32Model(rho=15, name="matern")
     with pytest.raises(ValueError):
-        BivariateUniformCorrelation(m1, r=0.2, f=1.0, name="exp")
+        BivariateUniformCorrelationModel(m1, r=0.2, f=1.0, name="exp")
 
     with pytest.raises(ValueError):
-        SumModel(m1, m2, name="exp")
+        SumCovarianceModel(m1, m2, name="exp")

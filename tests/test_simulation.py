@@ -3,7 +3,7 @@ from debiased_spatial_whittle.sampling.simulation import (
     MultivariateSamplerOnRectangularGrid,
 )
 from debiased_spatial_whittle.models.univariate import ExponentialModel
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
 from debiased_spatial_whittle.grids.base import RectangularGrid
 
 
@@ -53,7 +53,7 @@ class TestMultipleSimulations:
 
 class TestMultivariateSimulations:
     base_model = ExponentialModel(rho=12)
-    bvm = BivariateUniformCorrelation(base_model, r=0.2, f=1.0)
+    bvm = BivariateUniformCorrelationModel(base_model, r=0.2, f=1.0)
 
     def test_simulation(self):
         grid = RectangularGrid((64, 64), nvars=2)

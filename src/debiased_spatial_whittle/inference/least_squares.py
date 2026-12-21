@@ -63,8 +63,8 @@ class LeastSquareEstimator:
         model
             Fitted covariance model
         """
-        x0 = model.free_parameter_values_to_array_deep()
-        bounds = xp.array(list(zip(*model.free_parameter_bounds_to_list_deep())))
+        x0 = model.free_parameter_values_to_array()
+        bounds = xp.array(list(zip(*model.free_parameter_bounds_to_list())))
 
         # convert to cpu
         x0 = xp.to_cpu(x0)

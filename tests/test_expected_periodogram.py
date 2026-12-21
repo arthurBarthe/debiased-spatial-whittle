@@ -1,5 +1,5 @@
 from debiased_spatial_whittle.backend import BackendManager
-from debiased_spatial_whittle.inference.tapers import HanningTaper
+from debiased_spatial_whittle.inference.windows import HanningWindow
 
 np = BackendManager.get_backend()
 randn = BackendManager.get_randn()
@@ -83,7 +83,7 @@ def test_compare_to_mean_taper():
     """
     Same as above but with the use of a taper.
     """
-    hanning_taper = HanningTaper()
+    hanning_taper = HanningWindow()
 
     shape = (32, 32)
     grid = RectangularGrid(shape)
@@ -257,7 +257,7 @@ def test_gradient_expected_periodogram():
 from debiased_spatial_whittle.inference.multivariate_periodogram import (
     Periodogram as PeriodogramMulti,
 )
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
+from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelationModel
 
 
 def test_gradient_expected_periodogram_bivariate():
@@ -265,7 +265,7 @@ def test_gradient_expected_periodogram_bivariate():
     p = PeriodogramMulti()
     ep_op = ExpectedPeriodogram(g, p)
     model = ExponentialModel(rho=3)
-    bvm = BivariateUniformCorrelation(model)
+    bvm = BivariateUniformCorrelationModel(model)
     bvm.r = 0.1
     bvm.f = 1.2
     param_name = f"{bvm.name}_r"

@@ -30,8 +30,14 @@ from debiased_spatial_whittle.inference.periodogram import (
     ExpectedPeriodogram,
     Periodogram,
 )
-from debiased_spatial_whittle.models.bivariate import BivariateUniformCorrelation
-from debiased_spatial_whittle.models.dual_remote_sensing import DualRemoteSensing
+from debiased_spatial_whittle.models.bivariate import (
+    BivariateUniformCorrelationModel,
+    BivariateUniformCorrelation,
+)
+from debiased_spatial_whittle.models.dual_remote_sensing import (
+    DualRemoteSensingModel,
+    DualRemoteSensing,
+)
 from debiased_spatial_whittle.models.univariate import (
     AmplitudeModel,
     AnisotropicModel,
@@ -51,8 +57,10 @@ __all__ = [
     "AnisotropicModel",
     "BackendManager",
     "BivariateUniformCorrelation",
+    "BivariateUniformCorrelationModel",
     "DebiasedWhittle",
     "DualRemoteSensing",
+    "DualRemoteSensingModel",
     "Estimator",
     "ExponentialModel",
     "ExpectedPeriodogram",

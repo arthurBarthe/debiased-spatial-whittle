@@ -100,7 +100,7 @@ estimator = Estimator(debiased_whittle)
 # Estimate the parameters from the partial sample and display the fitted model
 
 model_est = AmplitudeModel(SquaredExponentialModel(), sigma=0.9)
-model_est.fix_parameter("AmplitudeModel_sigma")
+model_est.freeze_parameter("AmplitudeModel_sigma")
 estimate = estimator(model_est, z_obs)
 estimate
 
