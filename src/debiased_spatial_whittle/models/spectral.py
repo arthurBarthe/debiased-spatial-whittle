@@ -14,7 +14,7 @@ class SpectralModel(BaseCovarianceModel):
     """
 
     @abstractmethod
-    def spectral_density(self, frequencies: xp.ndarray) -> xp.ndarray:
+    def spectral_density(self, frequencies: xp.ndarray, *params) -> xp.ndarray:
         """
         Abstract method that must provide the spectral density function evaluated at the passed frequencies
 
@@ -22,6 +22,8 @@ class SpectralModel(BaseCovarianceModel):
         ----------
         frequencies
             shape (n1, ..., nk, d)
+        *params
+            Model parameters, in the order given by parameter_names
 
         Returns
         -------
@@ -72,7 +74,7 @@ class SpectralModel(BaseCovarianceModel):
         grid = RectangularGrid(tuple(grid_n), delta=tuple(grid_delta))
 
         # Evaluate the model on the grid
-        cov_on_grid = self.call_on_rectangular_grid(grid)
+        cov_on_grid = self.call_on_rectangular_grid(grid, *params)
 
         # Map lags to grid indices
         indices = []
@@ -86,7 +88,7 @@ class SpectralModel(BaseCovarianceModel):
 
         return result
 
-    def call_on_rectangular_grid(self, grid):
+    def call_on_rectangular_grid(self, grid, *params):
         """Evaluate the spectral density on a rectangular grid using the
         Fast Fourier Transform."""
         fftfreq = xp.fft.fftfreq
@@ -98,7 +100,7 @@ class SpectralModel(BaseCovarianceModel):
             indexing="ij",
         )
         freqs = xp.stack(mesh, axis=-1)  # / (2 * np.pi)
-        sdf = self.spectral_density(freqs)
+        sdf = self.spectral_density(freqs, *params)
         out = xp.real(fftn(sdf)) / xp.prod(xp.array([(3 * n_i + 1) / 2 for n_i in n]))
         for i_dim in range(ndim):
             n_i = n[i_dim]
@@ -127,7 +129,9 @@ class SpectralMatern(SpectralModel):
     def __init__(self, rho=None, nu=None, name=None):
         super().__init__(rho, nu, name=name)
 
-    def spectral_density(self, frequencies: xp.ndarray) -> xp.ndarray:
+    def spectral_density(
+        self, frequencies: xp.ndarray, rho: xp.ndarray, nu: xp.ndarray
+    ) -> xp.ndarray:
         """
         Implements the spectral density of the Matern.
 
@@ -135,14 +139,18 @@ class SpectralMatern(SpectralModel):
         ----------
         frequencies
             shape (n1, ..., nk, d).
+        rho
+            Range parameter.
+        nu
+            Slope parameter.
 
         Returns
         -------
-
+        sdf
+            shape (n1, ..., nk). Values of the spectral density function.
         """
         ndim = frequencies.shape[-1]
         f2 = xp.sum(frequencies**2, -1)
-        rho, nu = self.rho, self.nu
         term1 = (
             2**ndim
             * xp.pi ** (ndim / 2)
