@@ -891,218 +891,217 @@ class ReparameterizedModel(ModelInterface, ABC, Freezable):
         return ProductModel(self, other)
 
 
-class LogScaleReparameterizedModel(ReparameterizedModel):
+def _all_parameter_bounds(model):
+    """Bounds of every parameter of a model tree, aligned with parameter_names.
+
+    For reparameterized models, the bounds of the innermost plain model are used.
     """
-    Class that allows to use a log scale parameterization of a base model. One can specify which
-    parameters use the log scale representation via the sel argument.
+    if isinstance(model, CovarianceModel):
+        bounds = [model._parameter_bounds[pname] for pname in model._parameters]
+        for child in model.children:
+            bounds.extend(_all_parameter_bounds(child))
+        return bounds
+    if isinstance(model, ReparameterizedModel):
+        return _all_parameter_bounds(model.base_model)
+    raise TypeError(f"Cannot determine parameter bounds for {type(model).__name__}")
+
+
+def _as_float(value):
+    return value.item() if hasattr(value, "item") else float(value)
+
+
+class TransformedModel(ReparameterizedModel):
+    """Alternative parameterization of a base model via per-parameter transforms.
+
+    Each parameter of the base model is assigned one transform:
+      - "identity": no transformation (default);
+      - "log": the parameter is optimized in log space (map: exp, imap: log);
+      - "sigmoid": the parameter is optimized unbounded and mapped to its
+        bounds (map: lower + (upper - lower) * sigmoid(x), imap: logit).
+
+    Parameters
+    ----------
+    base_model : ModelInterface
+        The model to reparameterize.
+    transforms : tuple[str], optional
+        One transform per parameter of the base model, in the order of
+        parameter_names. Defaults to "identity" for every parameter.
+    name : str, optional
+        Name for the model.
+    """
+
+    _TRANSFORMS = ("identity", "log", "sigmoid")
+    _REPR_PREFIX = {"identity": "", "log": "log ", "sigmoid": "sigmoid "}
+
+    def __init__(
+        self,
+        base_model: ModelInterface,
+        transforms: tuple[str] = None,
+        name: str = None,
+    ):
+        super().__init__(base_model, name=name)
+        if transforms is None:
+            transforms = ("identity",) * base_model.n_parameters
+        if len(transforms) != base_model.n_parameters:
+            raise ValueError(
+                "The transforms tuple needs to have one entry per parameter of the base model."
+            )
+        invalid = sorted(set(transforms) - set(self._TRANSFORMS))
+        if invalid:
+            raise ValueError(
+                f"Unknown transform(s) {invalid}; expected one of {list(self._TRANSFORMS)}."
+            )
+        self.transforms = tuple(transforms)
+        self._sigmoid_bounds = None
+
+    def _get_sigmoid_bounds(self):
+        if self._sigmoid_bounds is None:
+            self._sigmoid_bounds = _all_parameter_bounds(self.base_model)
+        return self._sigmoid_bounds
+
+    def map_parameters(self, *params):
+        """Map optimized parameters to the base model's parameter space."""
+        mapped = []
+        bounds = None
+        for i, (transform, param) in enumerate(zip(self.transforms, params)):
+            param = xp.asarray(param)
+            if transform == "log":
+                mapped.append(xp.exp(param))
+            elif transform == "sigmoid":
+                if bounds is None:
+                    bounds = self._get_sigmoid_bounds()
+                lower, upper = bounds[i]
+                sigmoid = 1.0 / (1.0 + xp.exp(-param))
+                mapped.append(lower + (upper - lower) * sigmoid)
+            else:
+                mapped.append(param)
+        return tuple(mapped)
+
+    def imap_parameters(self, *params):
+        """Map base model parameters to the optimized space (inverse of map_parameters)."""
+        mapped = []
+        bounds = None
+        for i, (transform, param) in enumerate(zip(self.transforms, params)):
+            param = xp.asarray(param)
+            if transform == "log":
+                mapped.append(xp.log(param))
+            elif transform == "sigmoid":
+                if bounds is None:
+                    bounds = self._get_sigmoid_bounds()
+                lower, upper = bounds[i]
+                normalized = xp.clip(
+                    (param - lower) / (upper - lower), 1e-10, 1 - 1e-10
+                )
+                mapped.append(xp.log(normalized / (1.0 - normalized)))
+            else:
+                mapped.append(param)
+        return tuple(mapped)
+
+    @property
+    def parameter_names(self):
+        return self.base_model.parameter_names
+
+    @property
+    def free_parameter_names(self):
+        return self.base_model.free_parameter_names
+
+    def freeze_parameter(self, name):
+        """Freeze the named parameter of the base model."""
+        self.base_model.freeze_parameter(name)
+
+    def _transform_of(self, name):
+        return self.transforms[self.parameter_names.index(name)]
+
+    @property
+    def parameters_repr(self):
+        return tuple(
+            self._REPR_PREFIX[transform] + repr_
+            for transform, repr_ in zip(
+                self.transforms, self.base_model.parameters_repr
+            )
+        )
+
+    @property
+    def free_parameters_repr(self):
+        return tuple(
+            self._REPR_PREFIX[self._transform_of(name)] + repr_
+            for name, repr_ in zip(
+                self.free_parameter_names, self.base_model.free_parameters_repr
+            )
+        )
+
+    @property
+    def free_parameter_bounds(self):
+        base_bounds = dict(
+            zip(
+                self.base_model.free_parameter_names,
+                self.base_model.free_parameter_bounds,
+            )
+        )
+        bounds = []
+        for name in self.free_parameter_names:
+            if name in self._parameter_bounds:
+                bounds.append(self._parameter_bounds[name])
+                continue
+            lower, upper = base_bounds[name]
+            transform = self._transform_of(name)
+            if transform == "log":
+                bounds.append(
+                    (
+                        _as_float(xp.log(xp.asarray(lower))),
+                        _as_float(xp.log(xp.asarray(upper))),
+                    )
+                )
+            elif transform == "sigmoid":
+                bounds.append((-float("inf"), float("inf")))
+            else:
+                bounds.append((lower, upper))
+        return bounds
+
+
+class LogScaleReparameterizedModel(TransformedModel):
+    """Log-scale parameterization of a base model.
+
+    Thin alias of TransformedModel: parameters selected by ``sel`` use the
+    "log" transform, the others the "identity" transform. ``sel`` defaults to
+    all parameters.
     """
 
     def __init__(self, base_model: ModelInterface, sel: tuple[bool] = None):
-        super().__init__(base_model)
         if sel is None:
             sel = (True,) * base_model.n_parameters
-        if not len(sel) == base_model.n_parameters:
+        if len(sel) != base_model.n_parameters:
             raise ValueError(
                 "The sel tuple needs to have one boolean value per parameter of the base model."
             )
-        self.sel = xp.array(sel).astype(bool)
-
-    def map_parameters(self, *params):
-        """Map free parameters to base parameters by exponentiating the selected ones."""
-        mapped_params = []
-        for log, param in zip(self.sel, params):
-            param = xp.asarray(param)
-            if log:
-                mapped_params.append(xp.exp(param))
-            else:
-                mapped_params.append(param)
-        return tuple(mapped_params)
-
-    def imap_parameters(self, *params):
-        """Map base parameters to free parameters by taking the logarithm of the selected ones."""
-        mapped_params = []
-        for log, param in zip(self.sel, params):
-            param = xp.asarray(param)
-            if log:
-                mapped_params.append(xp.log(param))
-            else:
-                mapped_params.append(param)
-        return tuple(mapped_params)
+        super().__init__(base_model, tuple("log" if s else "identity" for s in sel))
 
     @property
-    def parameter_names(self):
-        return self.base_model.parameter_names
-
-    @property
-    def free_parameter_names(self):
-        return self.base_model.free_parameter_names
-
-    def freeze_parameter(self, name):
-        """Freeze the named parameter of the base model."""
-        self.base_model.freeze_parameter(name)
-
-    @property
-    def free_parameters_repr(self):
-        return tuple(
-            [
-                f"log {p_repr}"
-                if self.sel[self.parameter_names.index(p_name)]
-                else p_repr
-                for (p_repr, p_name) in zip(
-                    self.base_model.free_parameters_repr, self.free_parameter_names
-                )
-            ]
-        )
-
-    @property
-    def parameters_repr(self):
-        repr_base_params = self.base_model.parameters_repr
-        return tuple(
-            [
-                f"log {p_repr}" if self.sel[i] else p_repr
-                for (i, p_repr) in enumerate(repr_base_params)
-            ]
-        )
-
-    def frozen_copy(self):
-        """Return a frozen copy of the model."""
-        copy = self.copy()
-        copy.freeze()
-        return copy
-
-    @property
-    def free_parameter_bounds(self):
-        base_bounds = self.base_model.free_parameter_bounds
-        free_sel = [
-            sel_i
-            for (pname, sel_i) in zip(self.parameter_names, self.sel)
-            if pname in self.free_parameter_names
-        ]
-        mapped_bounds = []
-        for i, (lower, upper) in enumerate(base_bounds):
-            if free_sel[i]:
-                # Log scale: transform bounds using log
-                # Convert to backend type, apply log, then convert back to Python float
-                lower_t = xp.log(xp.asarray(lower))
-                upper_t = xp.log(xp.asarray(upper))
-                mapped_bounds.append(
-                    (
-                        lower_t.item() if hasattr(lower_t, "item") else float(lower_t),
-                        upper_t.item() if hasattr(upper_t, "item") else float(upper_t),
-                    )
-                )
-            else:
-                # No transformation
-                mapped_bounds.append((lower, upper))
-        return mapped_bounds
+    def sel(self):
+        return xp.array([t == "log" for t in self.transforms]).astype(bool)
 
 
-class SigmoidReparameterizedModel(ReparameterizedModel, Freezable):
-    """
-    Class that applies a sigmoid transformation to map unbounded parameters to bounded ones.
+class SigmoidReparameterizedModel(TransformedModel):
+    """Sigmoid parameterization mapping unbounded parameters to the base model bounds.
 
-    The transformation maps from (-inf, inf) to the bounds of each parameter in the base model.
-    For a parameter with bounds (a, b), the mapping is:
-        x -> a + (b - a) * sigmoid(x)
-    where sigmoid(x) = 1 / (1 + exp(-x))
-
-    The inverse mapping is:
-        y -> logit((y - a) / (b - a))
-    where logit(p) = log(p / (1 - p))
+    Thin alias of TransformedModel: parameters selected by ``sel`` use the
+    "sigmoid" transform, the others the "identity" transform. ``sel`` defaults
+    to all parameters. The sigmoid maps to the bounds of the innermost plain
+    model, captured on first use.
     """
 
     def __init__(self, base_model: ModelInterface, sel: tuple[bool] = None):
-        super().__init__(base_model)
-        self.sel = (
-            xp.array(sel).astype(xp.bool)
-            if sel
-            else xp.ones(self.base_model.n_parameters).astype(bool)
-        )
-        # Store the bounds for mapping
-        self._param_bounds = self.base_model.free_parameter_bounds
-
-    def map_parameters(self, *params):
-        """Map from unbounded space to bounded space using sigmoid."""
-        mapped_params = []
-        for i, (param, use_sigmoid) in enumerate(zip(params, self.sel)):
-            if use_sigmoid:
-                lower, upper = self._param_bounds[i]
-                # Convert to backend array and apply sigmoid
-                param_t = xp.asarray(param)
-                sigmoid_val = 1.0 / (1.0 + xp.exp(-param_t))
-                mapped_param = lower + (upper - lower) * sigmoid_val
-                mapped_params.append(mapped_param)
-            else:
-                mapped_params.append(param)
-        return tuple(mapped_params)
-
-    def imap_parameters(self, *params):
-        """Map from bounded space to unbounded space using logit."""
-        mapped_params = []
-        for i, (param, use_sigmoid) in enumerate(zip(params, self.sel)):
-            if use_sigmoid:
-                lower, upper = self._param_bounds[i]
-                # Convert to backend array
-                param_t = xp.asarray(param)
-                # Logit: log((y - a) / (b - a) / (1 - (y - a) / (b - a)))
-                # Simplified: logit((y - a) / (b - a))
-                normalized = (param_t - lower) / (upper - lower)
-                # Clip to avoid log(0) or log(inf)
-                normalized = xp.clip(normalized, 1e-10, 1 - 1e-10)
-                logit_val = xp.log(normalized / (1.0 - normalized))
-                mapped_params.append(logit_val)
-            else:
-                mapped_params.append(param)
-        return tuple(mapped_params)
+        if sel is None:
+            sel = (True,) * base_model.n_parameters
+        if len(sel) != base_model.n_parameters:
+            raise ValueError(
+                "The sel tuple needs to have one boolean value per parameter of the base model."
+            )
+        super().__init__(base_model, tuple("sigmoid" if s else "identity" for s in sel))
 
     @property
-    def parameter_names(self):
-        return self.base_model.parameter_names
-
-    @property
-    def free_parameter_names(self):
-        return self.base_model.free_parameter_names
-
-    def freeze_parameter(self, name):
-        """Freeze the named parameter of the base model."""
-        self.base_model.freeze_parameter(name)
-
-    @property
-    def free_parameters_repr(self):
-        return tuple(
-            [
-                f"sigmoid {p_repr}"
-                if self.sel[self.parameter_names.index(p_name)]
-                else f"{p_repr}"
-                for (p_repr, p_name) in zip(
-                    self.base_model.free_parameters_repr, self.free_parameter_names
-                )
-            ]
-        )
-
-    @property
-    def parameters_repr(self):
-        repr_base_params = self.base_model.parameters_repr
-        return tuple([f"sigmoid {p_repr}" for p_repr in repr_base_params])
-
-    @property
-    def free_parameter_bounds(self):
-        # For transformed parameters (sigmoid), bounds are (-inf, inf)
-        # For non-transformed parameters, use the base model bounds
-        base_bounds = self.base_model.free_parameter_bounds
-        mapped_bounds = []
-        for i, use_sigmoid in enumerate(self.sel):
-            if use_sigmoid:
-                mapped_bounds.append((-float("inf"), float("inf")))
-            else:
-                mapped_bounds.append(base_bounds[i])
-        return mapped_bounds
-
-    def frozen_copy(self):
-        """Return a frozen copy of the model."""
-        copy = self.copy()
-        copy.freeze()
-        return copy
+    def sel(self):
+        return xp.array([t == "sigmoid" for t in self.transforms]).astype(bool)
 
 
 class SeparableModel:
