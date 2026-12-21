@@ -62,6 +62,16 @@ class FixedParametersHT:
     Class for the design of a Hypothesis Test that involves nested models where the null
     hypothesis is obtained by fixing some parameters of a full model.
 
+    The test is based on the likelihood ratio theory of
+    Vuong (1989), "Likelihood Ratio Tests for Model Selection and Non-Nested
+    Hypotheses", *Econometrica*, 57(2), 307-333, DOI: 10.2307/1912557,
+    specifically Theorem 7.2.
+
+    .. warning::
+        This implementation is still under development. It is currently only
+        correct for the case of a single fixed parameter, and when that
+        parameter is the first in the model's parameter ordering.
+
     Attributes
     ----------
     full_model: CovarianceModel
