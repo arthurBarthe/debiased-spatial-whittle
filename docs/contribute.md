@@ -54,11 +54,11 @@ make formatting changes to the code. You need to check those and then you can gi
 those files and try to commit with those changes.
 
 ### Building the documentation
-The documentation is built using mkdocs. You can build and serve the documentation
+The documentation is built using Zensical. You can build and serve the documentation
 locally via the following command:
 
 ```bash
-   uv run mkdocs serve
+   uv run zensical serve
 ```
 
 The Reference section is built from docstrings, however only referenced classes are displayed.

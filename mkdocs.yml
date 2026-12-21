@@ -1,5 +1,5 @@
 site_name: Documentation Debiased Spatial Whittle
-
+site_url: ""
 use_directory_urls: false
 
 theme:
@@ -14,14 +14,15 @@ theme:
 plugins:
 - search
 - mkdocs-jupyter:
-    include: ['3dexponential.py', 'france.py', 'circle.py', 'multivariate_simple.py', 'multivariate_two_grids.py', 'non-isotropic.py',
+    include: ['3dexponential.py', 'france.py', 'circle.py', 'multivariate_simple.py', 'multivariate_two_grids.py',
     'anisotropic.py', 'france_interpolation.py', 'dual_remote_sensing.py']
     execute: true
+    cache: false
+    no_prompt: true
 - mkdocstrings:
     handlers:
       python:
         options:
-          show_properties: true
           show_bases: true
           show_signature_annotations: true
           docstring_style: numpy
@@ -33,6 +34,9 @@ plugins:
           members_order: source
           separate_signature: false
           show_source: false
+          filters:
+            - "!^_[a-zA-Z]"
+            - "!^__(len|enter|exit)__"
 
 markdown_extensions:
   - pymdownx.arithmatex:
@@ -69,8 +73,31 @@ nav:
           - 'Dual remote sensing': dual_remote_sensing.py
       - Interpolation: france_interpolation.py
   - Reference:
+      - api: api.md
       - grids: grids.md
-      - models: models.md
-      - sampling: sampling.md
-      - inference: estimation.md
+      - models:
+          - Overview: models.md
+          - Base: models/base.md
+          - Univariate models: models/univariate.md
+          - Bivariate models: models/bivariate.md
+          - Spectral models: models/spectral.md
+          - Dual remote sensing: models/dual_remote_sensing.md
+          - Tapered covariance: models/tapered.md
+          - Covariance tapers: models/tapers.md
+      - sampling:
+          - Overview: sampling.md
+          - Simulation: sampling/simulation.md
+          - Samples: sampling/samples.md
+      - inference:
+          - Overview: inference.md
+          - Periodogram: inference/periodogram.md
+          - Multivariate periodogram: inference/multivariate_periodogram.md
+          - Debiased Whittle likelihood: inference/likelihood.md
+          - Least squares: inference/least_squares.md
+          - Prediction: inference/prediction.md
+          - Diagnostics: inference/diagnostics.md
+          - Periodogram windows: inference/windows.md
+          - Stochastic gradient descent: inference/sgd_whittle.md
+          - Confidence intervals: inference/confidence.md
+          - Hypothesis tests: inference/hypothesis_tests.md
   - Contributing: contribute.md

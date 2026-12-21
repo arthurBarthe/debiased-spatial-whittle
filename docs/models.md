@@ -21,10 +21,12 @@ shape (n1, ..., nk).
 For a bivariate model, we expect the covariance model to return an array with
 shape (n1, ..., nk, 2, 2).
 
-### ::: debiased_spatial_whittle.models.base
+## Contents
 
-### ::: debiased_spatial_whittle.models.univariate
-
-### ::: debiased_spatial_whittle.models.bivariate
-
-### ::: debiased_spatial_whittle.models.spectral
+- [Base](models/base.md)
+- [Univariate models](models/univariate.md)
+- [Bivariate models](models/bivariate.md)
+- [Spectral models](models/spectral.md)
+- [Dual remote sensing](models/dual_remote_sensing.md)
+- [Tapered covariance](models/tapered.md)
+- [Covariance tapers](models/tapers.md)

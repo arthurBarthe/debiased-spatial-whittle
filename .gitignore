@@ -3,3 +3,4 @@ src/debiased_spatial_whittle/bayes/__pycache__/
 .venv/
 __pycache__/
 *.pyc
+.ipynb_checkpoints/

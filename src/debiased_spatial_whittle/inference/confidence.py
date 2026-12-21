@@ -8,13 +8,26 @@ from debiased_spatial_whittle.models.base import CovarianceModel
 from debiased_spatial_whittle.grids.base import RectangularGrid
 from debiased_spatial_whittle.inference.periodogram import ExpectedPeriodogram
 
+ones = BackendManager.get_ones()
+ones_like = BackendManager.get_ones_like()
+
 
 class CovarianceFFT:
+    """Compute the covariance matrix of the parameter estimates using
+    FFT-based summations over the grid.
+
+    Attributes
+    ----------
+    grid: RectangularGrid
+        Sampling grid over which the summations are carried out.
+    """
+
     def __init__(self, grid: RectangularGrid):
         self.grid = grid
 
     @property
     def g(self):
+        """Grid mask used in the summations."""
         return self.grid.mask
 
     @staticmethod
@@ -64,18 +77,34 @@ class CovarianceFFT:
         return_terms: bool = False,
         normalize: bool = False,
     ):
+        """Compute covariance terms by exact summation over grid lag pairs,
+        using the expected periodogram covariance diagonals.
+
+        Parameters
+        ----------
+        model: CovarianceModel
+            Covariance model of the data.
+        expected_periodogram: ExpectedPeriodogram
+            Expected periodogram object.
+        f, f2: ndarray, optional
+            Weighting arrays; default to arrays of ones.
+        return_terms: bool, default=False
+            If True, also return the list of individual summation terms.
+        normalize: bool, default=False
+            If True, normalize by the expected periodogram values.
+        """
         g = self.grid.mask
         n = g.shape
         n1, n2 = n
         ep = expected_periodogram(model)
         s = []
         if f is None:
-            f = xp.ones_like(ep)
-            f2 = xp.ones_like(ep)
+            f = ones_like(ep)
+            f2 = ones_like(ep)
         if normalize is True:
             ep = expected_periodogram(model)
         else:
-            ep = xp.ones(n)
+            ep = ones(n)
         for m1 in progressbar(range(-n1 + 1, n1)):
             for m2 in range(-n2 + 1, n2):
                 ep_i1 = self._get_indices_ep1(n, (m1, m2))
@@ -86,7 +115,7 @@ class CovarianceFFT:
                 s.append(xp.sum(seq * f_seq / seq_ep))
         if return_terms:
             return xp.sum(s), xp.array(s)
-        return xp.sum(s)
+        return sum(s)
 
     def exact_summation2(
         self,
@@ -96,6 +125,20 @@ class CovarianceFFT:
         f2: xp.ndarray = None,
         normalize: bool = True,
     ) -> float:
+        """Compute covariance terms by exact summation over anti-diagonal
+        lags, using the expected periodogram covariance anti-diagonals.
+
+        Parameters
+        ----------
+        model: CovarianceModel
+            Covariance model of the data.
+        expected_periodogram: ExpectedPeriodogram
+            Expected periodogram object.
+        f, f2: ndarray, optional
+            Weighting arrays; default to arrays of ones.
+        normalize: bool, default=True
+            If True, normalize by the expected periodogram values.
+        """
         n = self.grid.n
         n1, n2 = n
         ep = expected_periodogram(model)
@@ -129,6 +172,16 @@ class CovarianceFFT:
     def fill_mat_separable1(
         self, model: CovarianceModel, expected_periodogram: ExpectedPeriodogram
     ):
+        """Fill a matrix of covariance terms, one diagonal per grid lag,
+        for separable computations.
+
+        Parameters
+        ----------
+        model: CovarianceModel
+            Covariance model of the data.
+        expected_periodogram: ExpectedPeriodogram
+            Expected periodogram object.
+        """
         n = self.grid.n
         n1, n2 = n
         mat = xp.zeros((n1 * n2, n1 * n2))
