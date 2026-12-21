@@ -14,12 +14,12 @@ build:
     post_install:
       # Install dependencies with 'dev' dependency group
       # https://docs.readthedocs.com/platform/stable/build-customization.html#install-dependencies-with-poetry
-      - VIRTUAL_ENV=$READTHEDOCS_VIRTUALENV_PATH poetry install
+      - python -m poetry install
 
     build:
       html:
         # Build the documentation site with Zensical
-        - zensical build
+        - python -m poetry run zensical build
 
     post_build:
       # Copy the built site into the directory Read the Docs publishes.
