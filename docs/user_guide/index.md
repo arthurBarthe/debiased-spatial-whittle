@@ -14,6 +14,7 @@ This guide explains how to use the main tools in `debiased-spatial-whittle` for 
 - [Grids](grids.md): define rectangular grids, spacing, masks, and multivariate observations.
 - [Covariance models](covariance_models.md): choose, combine, and configure covariance models.
 - [Debiased Whittle inference](inference.md): go from data on a grid to fitted model parameters.
+- [Gradients with Torch](gradients.md): compute derivatives at the model, expected-periodogram, and likelihood levels.
 
 ## Complete examples
 

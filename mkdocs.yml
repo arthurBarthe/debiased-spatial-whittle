@@ -67,6 +67,7 @@ nav:
       - Grids: user_guide/grids.md
       - Covariance models: user_guide/covariance_models.md
       - Debiased Whittle inference: user_guide/inference.md
+      - Gradients with Torch: user_guide/gradients.md
   - 'Example notebooks':
       - France: france.py
       - Circle: circle.py

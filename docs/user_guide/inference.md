@@ -64,38 +64,6 @@ sample = SampleOnRectangularGrid(grid, values)
 
 Here, `values` is your observed data array. If the grid has a mask, keep the array aligned with that mask and set missing entries to zero, as in the package examples. The same `periodogram`, `expected_periodogram`, `likelihood`, and `estimator` objects can then be used for fitting.
 
-## Gradients with Torch
-
-Torch can be used as the package backend for automatic differentiation. Torch is an optional dependency; install it before selecting the backend, and select the backend before importing other package modules.
-
-```python
-import torch
-
-from debiased_spatial_whittle.backend import BackendManager
-
-BackendManager.set_backend("torch")
-BackendManager.device = "cpu"
-BackendManager.get_backend()
-
-from debiased_spatial_whittle.api import ExponentialModel
-
-rho = torch.tensor(4.0, dtype=torch.float64, requires_grad=True)
-model = ExponentialModel(rho=rho, name="correlation")
-```
-
-Use leaf tensors with `requires_grad=True` for parameters you want to differentiate with respect to. After creating the grid, sample, periodogram, expected periodogram, and likelihood with this backend, compute full-batch gradients with `DebiasedWhittle.gradient`.
-
-```python
-gradients = likelihood.gradient(
-    sample, model, param_names=("correlation_rho",)
-)
-print(gradients["correlation_rho"])
-```
-
-The method returns a dictionary of Torch tensors keyed by the fully qualified parameter names. Use the returned dictionary to access each gradient.
-
-For minibatch optimization, the package provides `StochasticDebiasedWhittle` and `SGDTrainer`, which combine Torch automatic differentiation with `torch.optim.SGD`; see the [stochastic gradient descent reference](../inference/sgd_whittle.md). The standard `Estimator` does not currently support `use_gradients=True`, so use the gradient-aware SGD workflow for Torch optimization.
-
 ## Next steps
 
-The [France example](../france.py) shows inference on an incomplete observation region, while the [interpolation example](../france_interpolation.py) shows how to use a fitted model for prediction. For mathematical details and the complete inference interface, see the [debiased Whittle likelihood reference](../inference/likelihood.md).
+The [France example](../france.py) shows inference on an incomplete observation region, while the [interpolation example](../france_interpolation.py) shows how to use a fitted model for prediction. For derivatives at the model, expected-periodogram, and likelihood levels with Torch, see [Gradients with Torch](gradients.md). For mathematical details and the complete inference interface, see the [debiased Whittle likelihood reference](../inference/likelihood.md).
