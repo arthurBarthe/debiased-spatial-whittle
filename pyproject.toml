@@ -1,6 +1,6 @@
 [project]
 name = "debiased-spatial-whittle"
-version = "3.0.0"
+version = "3.0.1"
 description = "Spatial Debiased Whittle likelihood for fast inference of spatio-temporal covariance models from gridded data"
 readme = "README.md"
 authors = [
