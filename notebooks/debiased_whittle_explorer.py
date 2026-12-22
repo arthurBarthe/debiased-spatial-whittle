@@ -18,6 +18,7 @@ def _():
         ExpectedPeriodogram,
         DebiasedWhittle,
         Estimator,
+        NuggetModel,
     )
 
     return (
@@ -31,6 +32,7 @@ def _():
         ExpectedPeriodogram,
         DebiasedWhittle,
         Estimator,
+        NuggetModel,
     )
 
 
@@ -63,8 +65,8 @@ def _(mo):
 @app.cell
 def _(mo):
     grid_size_radio = mo.ui.radio(
-        options=[64, 128, 256, 512],
-        value=256,
+        options={"64": 64, "128": 128, "256": 256, "512": 512},
+        value="256",
         label="Grid size",
     )
     grid_size_radio
@@ -80,10 +82,10 @@ def _(RectangularGrid, grid_size_radio):
 
 @app.cell
 def _(
-    grid, grid_size, plt, rho_slider, SquaredExponentialModel, SamplerOnRectangularGrid
+    grid, grid_size, mo, plt, rho_slider, NuggetModel, SquaredExponentialModel, SamplerOnRectangularGrid
 ):
     true_rho = rho_slider.value
-    true_model = SquaredExponentialModel(rho=true_rho)
+    true_model = NuggetModel(SquaredExponentialModel(rho=true_rho), nugget=0.005)
     sampler = SamplerOnRectangularGrid(true_model, grid)
     sample = sampler()
 
@@ -97,9 +99,7 @@ def _(
     axes[1].set_xlabel("x")
     axes[1].legend()
     plt.tight_layout()
-    plt.show()
-
-    sample
+    mo.vstack([fig, sample])
     return true_rho, true_model, sampler, sample
 
 
@@ -108,9 +108,11 @@ def _(
     DebiasedWhittle,
     Estimator,
     ExpectedPeriodogram,
+    NuggetModel,
     Periodogram,
     SquaredExponentialModel,
     grid,
+    grid_size,
     mo,
     plt,
     sample,
@@ -120,11 +122,15 @@ def _(
     expected_periodogram = ExpectedPeriodogram(grid, periodogram)
     dbw = DebiasedWhittle(periodogram, expected_periodogram)
 
-    # Model to fit (rho is a free parameter by default)
-    est_model = SquaredExponentialModel(rho=5.0)
+    # Model to fit: same nugget as the true model, held fixed; rho is free
+    # with bounds (1, 2 x grid size)
+    est_base = SquaredExponentialModel(rho=5.0)
+    est_base.set_parameter_bounds("rho", (1.0, 2 * grid_size))
+    est_model = NuggetModel(est_base, nugget=0.005)
+    est_model.freeze_parameter("nugget")
     estimator = Estimator(dbw)
     fitted_model = estimator(est_model, sample)
-    fitted_rho = float(fitted_model.rho)
+    fitted_rho = float(fitted_model.base_model.rho)
 
     fig2, ax2 = plt.subplots(figsize=(6, 4))
     bars = ax2.bar([0, 1], [true_rho, fitted_rho], color=["steelblue", "coral"])
@@ -140,16 +146,14 @@ def _(
             ha="center",
             va="bottom",
         )
-    plt.show()
-
     rel_error = abs(fitted_rho - true_rho) / true_rho * 100
-    mo.md(f"""
+    mo.vstack([fig2, mo.md(f"""
     ### Results
-    - **Grid size**: {grid.n}×{grid.n}
+    - **Grid size**: {grid_size}×{grid_size}
     - **True rho**: {true_rho:.2f}
     - **Estimated rho**: {fitted_rho:.2f}
     - **Relative error**: {rel_error:.1f}%
-    """)
+    """)])
     return (
         periodogram,
         expected_periodogram,
