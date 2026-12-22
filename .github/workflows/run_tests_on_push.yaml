@@ -1,3 +1,5 @@
+name: NumPy backend unit tests
+
 # Run this job on pushes to `master`, and for pull requests.
 
 on:
