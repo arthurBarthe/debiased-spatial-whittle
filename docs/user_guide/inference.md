@@ -66,4 +66,4 @@ Here, `values` is your observed data array. If the grid has a mask, keep the arr
 
 ## Next steps
 
-The [France example](../france.py) shows inference on an incomplete observation region, while the [interpolation example](../france_interpolation.py) shows how to use a fitted model for prediction. For mathematical details and the complete inference interface, see the [debiased Whittle likelihood reference](../inference/likelihood.md).
+The [France example](../france.py) shows inference on an incomplete observation region, while the [interpolation example](../france_interpolation.py) shows how to use a fitted model for prediction. For derivatives at the model, expected-periodogram, and likelihood levels with Torch, see [Gradients with Torch](gradients.md). For mathematical details and the complete inference interface, see the [debiased Whittle likelihood reference](../inference/likelihood.md).
