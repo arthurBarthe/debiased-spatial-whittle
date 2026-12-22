@@ -25,9 +25,26 @@ print(model(lags))
 
 The lag array has one row per spatial or spatio-temporal dimension. In this example, the three columns represent lags of 0, 1, and 2 units along the first dimension. The `rho` parameter controls the correlation length scale, `sigma` scales the covariance by `sigma**2`, and `nugget` controls the zero-lag nugget contribution.
 
+## Model names and parameter names
+
+Each model has a `name`. If you do not provide one, the model uses its class name. Within a combined model, model names must be unique so that parameters can be identified unambiguously.
+
+Parameter names combine the model name and the parameter name with an underscore: `<model_name>_<parameter_name>`. You can inspect all of them with `parameter_names`, or only those available for estimation with `free_parameter_names`.
+
+```python
+from debiased_spatial_whittle.api import AmplitudeModel, ExponentialModel
+
+correlation = ExponentialModel(rho=5.0, name="correlation")
+model = AmplitudeModel(correlation, sigma=2.0, name="amplitude")
+
+print(model.parameter_names)
+```
+
+The resulting names are `amplitude_sigma` and `correlation_rho`. Use these fully qualified names when configuring parameters belonging to child models. If two models of the same class are combined without distinct names, the package raises an error; provide different `name` values to avoid ambiguous parameter names.
+
 ## Configuring parameters for estimation
 
-When fitting a model, you can provide starting values, bounds, and fixed parameters. Model and parameter names can be supplied explicitly to make the parameter names used by the estimator easier to read.
+When fitting a model, you can provide starting values, bounds, and fixed parameters. Use the fully qualified parameter names described above with `set_parameter_bounds` and `freeze_parameter`.
 
 ```python
 from debiased_spatial_whittle.api import AmplitudeModel, ExponentialModel
