@@ -69,8 +69,8 @@ class SpectralModel(LeafCovarianceModel):
         # over nonzero magnitudes per dimension gives the same spacing for
         # standard grids and is robust to arbitrary lag sets.
         abs_flat = xp.abs(lags_flat)
-        min_lags = xp.min(xp.where(abs_flat > 0, abs_flat, xp.inf), axis=1)
-        max_lags = xp.max(abs_flat, axis=1)  # shape (d,)
+        min_lags = xp.amin(xp.where(abs_flat > 0, abs_flat, xp.inf), axis=1)
+        max_lags = xp.amax(abs_flat, axis=1)  # shape (d,)
         if not bool(xp.all(xp.isfinite(min_lags))):
             raise ValueError(
                 "Cannot build an embedding grid: at least one spatial dimension "
