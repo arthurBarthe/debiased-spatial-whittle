@@ -41,7 +41,7 @@ def _(mo):
 
     Interactive exploration of the Debiased Whittle likelihood for a Squared Exponential covariance model.
 
-    Use the slider below to set the true `rho` parameter, generate a sample on a 256×256 grid,
+    Use the controls below to set the true `rho` parameter and grid size, generate a sample,
     and run debiased Whittle estimation to recover the parameter.
     """)
     return
@@ -61,8 +61,19 @@ def _(mo):
 
 
 @app.cell
-def _(RectangularGrid):
-    grid_size = 256
+def _(mo):
+    grid_size_radio = mo.ui.radio(
+        options=[64, 128, 256, 512],
+        value=256,
+        label="Grid size",
+    )
+    grid_size_radio
+    return grid_size_radio
+
+
+@app.cell
+def _(RectangularGrid, grid_size_radio):
+    grid_size = grid_size_radio.value
     grid = RectangularGrid((grid_size, grid_size))
     return grid_size, grid
 
@@ -78,7 +89,7 @@ def _(
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     im = axes[0].imshow(sample.values, cmap="viridis")
-    axes[0].set_title(f"Sample (true rho = {true_rho:.1f})")
+    axes[0].set_title(f"Sample ({grid_size}×{grid_size}, true rho = {true_rho:.1f})")
     plt.colorbar(im, ax=axes[0])
 
     axes[1].plot(sample.values[grid_size // 2, :], label="Center row")
@@ -134,6 +145,7 @@ def _(
     rel_error = abs(fitted_rho - true_rho) / true_rho * 100
     mo.md(f"""
     ### Results
+    - **Grid size**: {grid.n}×{grid.n}
     - **True rho**: {true_rho:.2f}
     - **Estimated rho**: {fitted_rho:.2f}
     - **Relative error**: {rel_error:.1f}%
