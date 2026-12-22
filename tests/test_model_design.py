@@ -1,3 +1,4 @@
+import math
 import pytest
 
 from debiased_spatial_whittle.backend import BackendManager
@@ -89,7 +90,7 @@ def test_mixed_tree_with_reparameterized_child():
     assert set(root.parameter_names) == {"root_sigma", "base_rho"}
     assert root.get_parameter("base_rho") is not None
     assert root.get_parameter("root_unknown") is None
-    assert root.set_parameter("base_rho", np.log(3.0))
+    assert root.set_parameter("base_rho", math.log(3.0))
     assert_allclose(float(base.rho), 3.0)
     assert root.set_parameter_bounds("base_rho", (-5.0, 5.0))
     assert wrapped._parameter_bounds["base_rho"] == (-5.0, 5.0)
@@ -121,17 +122,19 @@ def test_anisotropic_nonzero_lags_unbiased():
     model = AnisotropicModel(base, eta=1.5, phi=0.3)
     lags = np.array([[0.0, 1.0, 2.0, 0.0, -1.5], [0.0, 0.5, -1.0, 0.0, 2.0]])
     eta, phi, rho = 1.5, 0.3, 10.0
+    cos_phi = np.array(math.cos(phi))
+    sin_phi = np.array(math.sin(phi))
     rotation = np.stack(
         (
-            np.stack((np.cos(phi), -np.sin(phi))),
-            np.stack((np.sin(phi), np.cos(phi))),
+            np.stack((cos_phi, -sin_phi)),
+            np.stack((sin_phi, cos_phi)),
         ),
         0,
     )
     scaling = np.stack(
         (
-            np.stack((eta, np.array(0.0))),
-            np.stack((np.array(0.0), 1 / eta)),
+            np.stack((np.array(eta), np.array(0.0))),
+            np.stack((np.array(0.0), np.array(1 / eta))),
         ),
         0,
     )
@@ -300,7 +303,7 @@ def test_bivariate_nugget_structured_cross_scaling():
     lags = np.array([[0.0, 1.0, 2.0], [0.0, 0.0, 0.0]])
     base_cov = base(lags)
     model_cov = model(lags)
-    expected_scaling = np.sqrt((1 - 0.1) * (1 - 0.2))
+    expected_scaling = math.sqrt((1 - 0.1) * (1 - 0.2))
     assert_allclose(
         model_cov[1:, 0, 1], expected_scaling * base_cov[1:, 0, 1], rtol=1e-12
     )
@@ -325,7 +328,7 @@ def test_bivariate_nugget_cor_zero_means_no_cross_nugget():
     lags = np.array([[0.0, 1.0], [0.0, 0.0]])
     base_cov = base(lags)
     model_cov = model(lags)
-    expected_scaling = np.sqrt((1 - 0.1) * (1 - 0.2))
+    expected_scaling = math.sqrt((1 - 0.1) * (1 - 0.2))
     assert_allclose(
         model_cov[0, 0, 1], expected_scaling * base_cov[0, 0, 1], rtol=1e-12
     )
@@ -338,7 +341,7 @@ def test_bivariate_nugget_cor_adds_zero_lag_cross_term():
     model_cov = model(lags)
     var0 = base_cov[0, 0, 0]
     var1 = base_cov[0, 1, 1]
-    expected_scaling = np.sqrt((1 - 0.1) * (1 - 0.2))
+    expected_scaling = math.sqrt((1 - 0.1) * (1 - 0.2))
     expected_cross_zero = expected_scaling * base_cov[0, 0, 1] + 0.5 * np.sqrt(
         0.1 * 0.2 * var0 * var1
     )
@@ -406,7 +409,7 @@ def test_safe_norm_values():
     assert_allclose(float(norms[0]), 1e-12, rtol=1e-6)
     # practical nonzero lags: bit-exact vs plain norm (s + eps rounds to s)
     plain = np.sqrt(np.sum(lags**2, 0))
-    assert np.array_equal(np.asarray(norms)[1:], np.asarray(plain)[1:])
+    assert bool(np.all(np.asarray(norms)[1:] == np.asarray(plain)[1:]))
 
 
 def test_safe_norm_zero_lag_covariance_bias():

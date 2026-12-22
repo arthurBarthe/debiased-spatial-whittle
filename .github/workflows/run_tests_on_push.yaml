@@ -1,3 +1,5 @@
+name: NumPy backend unit tests
+
 # Run this job on pushes to `master`, and for pull requests.
 
 on:
@@ -8,6 +10,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-22.04
+    env:
+      SDW_TEST_BACKEND: numpy
     steps:
       - uses: actions/checkout@v4
 

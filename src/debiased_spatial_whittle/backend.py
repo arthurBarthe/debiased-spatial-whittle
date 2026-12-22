@@ -12,6 +12,10 @@ try:
 except ModuleNotFoundError:
     TORCH_INSTALLED = False
 
+_torch_transpose_original = None
+if TORCH_INSTALLED:
+    _torch_transpose_original = torch.transpose
+
 try:
     import cupy
     from cupy_backends.cuda.api.runtime import CUDARuntimeError
@@ -50,6 +54,28 @@ def ravel_multi_index(coords, shape):
     coefs = shape[1:].flipud().cumprod(dim=0).flipud()
 
     return (coords * coefs).sum(dim=-1)
+
+
+def _torch_transpose_numpy(a, axes=None, *args):
+    if args:
+        return _torch_transpose_original(a, axes, *args)
+    if axes is None:
+        axes = tuple(range(a.ndim - 1, -1, -1))
+    return torch.permute(a, tuple(axes))
+
+
+def _torch_assert_allclose(actual, desired, rtol=None, atol=None, **kwargs):
+    if not isinstance(actual, torch.Tensor):
+        actual = torch.tensor(actual)
+    if not isinstance(desired, torch.Tensor):
+        desired = torch.tensor(desired, dtype=actual.dtype)
+    if rtol is None and atol is not None:
+        rtol = 1e-7
+    elif rtol is not None and atol is None:
+        atol = 0
+    kwargs.setdefault("check_dtype", False)
+    kwargs.setdefault("check_stride", False)
+    return torch.testing.assert_close(actual, desired, rtol=rtol, atol=atol, **kwargs)
 
 
 class BackendManager:
@@ -134,7 +160,7 @@ class BackendManager:
             torch.digitize = torch.bucketize
             torch.ravel_multi_index = ravel_multi_index
             torch.Tensor.astype = lambda self, type: self.to(dtype=type)
-            torch.transpose = torch.permute
+            torch.transpose = _torch_transpose_numpy
             return torch
 
     @classmethod
@@ -342,7 +368,7 @@ class BackendManager:
         if cls.backend_name == "cupy":
             return cupy.testing.assert_allclose
         if cls.backend_name == "torch":
-            return torch.testing.assert_allclose
+            return _torch_assert_allclose
 
     @classmethod
     def get_hanning(cls):

@@ -27,11 +27,11 @@ dependencies = [
 [project.optional-dependencies]
 gpu12 = [
     "cupy-cuda12x>=13.0.0,<14.0.0",
-    "torch==2.2.2",
+    "torch==2.4.0",
 ]
 gpu11 = [
     "cupy-cuda11x",
-    "torch==2.2.2",
+    "torch==2.4.0",
 ]
 
 [project.urls]
